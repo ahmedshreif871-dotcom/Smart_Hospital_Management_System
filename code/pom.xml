@@ -13,7 +13,7 @@
   </properties>
 
   <build>
-    <sourceDirectory>src/main</sourceDirectory>
+    <sourceDirectory>src</sourceDirectory>
     <plugins>
       <plugin>
         <groupId>org.codehaus.mojo</groupId>
