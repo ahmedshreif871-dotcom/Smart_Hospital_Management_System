@@ -1,0 +1,10 @@
+# build output
+target/
+build/
+dist/
+*.class
+# NetBeans / IDE private files
+nbproject/private/
+.idea/
+.vscode/
+*.iml
