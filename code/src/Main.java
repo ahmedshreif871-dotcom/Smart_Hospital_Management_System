@@ -9,18 +9,20 @@ import javax.swing.SwingUtilities;
  */
 public class Main {
 
-    public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> {
-            JFrame frame = new JFrame("Pharmacy Test");
-            try {
-                frame.setContentPane(new PharmacyStorage());
-            } catch (IOException ex) {
-                System.getLogger(Main.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
-            }
-            frame.pack();
-            frame.setLocationRelativeTo(null);
-            frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-            frame.setVisible(true);
-        });
+    public static void main(String[] args) throws IOException {
+        // SwingUtilities.invokeLater(() -> {
+        //     JFrame frame = new JFrame("Pharmacy Test");
+        //     try {
+        //         frame.setContentPane(new PharmacyStorage());
+        //     } catch (IOException ex) {
+        //         System.getLogger(Main.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+        //     }
+        //     frame.pack();
+        //     frame.setLocationRelativeTo(null);
+        //     frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        //     frame.setVisible(true);
+        // });
+
+        new MainFrame() ;
     }
 }

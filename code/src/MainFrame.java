@@ -1,0 +1,216 @@
+import javax.swing.*;
+import javax.swing.border.EmptyBorder;
+import java.awt.*;
+import java.io.IOException;
+
+import appointment.gui.AppointmentPanel;
+import pharmacy.*;
+import pharmacy.gui.PharmacyStorage;
+
+public class MainFrame extends JFrame {
+
+    public static final String OVERVIEW = "OVERVIEW";
+    public static final String PATIENTS = "PATIENTS";
+    public static final String APPOINTMENTS = "APPOINTMENTS";
+    public static final String QUEUE = "QUEUE";
+    public static final String CONSULTATIONS = "CONSULTATIONS";
+    public static final String PHARMACY = "PHARMACY";
+    public static final String BILLING = "BILLING";
+    public static final String REPORTS = "REPORTS";
+
+    private final CardLayout cardLayout = new CardLayout();
+    private final JPanel contentPanel = new JPanel(cardLayout);
+
+    // create variable here
+    private final AppointmentPanel appointmentPanel;
+    private final PharmacyStorage pharmacypanel;
+
+    // private final QueuePanel queuePanel;
+    // private final BilingPanel bilingPanel;
+
+    private JButton overviewBtn;
+    private JButton patientsBtn;
+    private JButton appointmentsBtn;
+    private JButton queueBtn;
+    private JButton consultationsBtn;
+    private JButton pharmacyBtn;
+    private JButton billingBtn;
+    private JButton reportsBtn;
+
+    public MainFrame() throws IOException {
+        appointmentPanel = new AppointmentPanel();
+        pharmacypanel = new PharmacyStorage() ;
+
+        setTitle("Smart Hospital Management System");
+        setSize(1198, 667);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setLocationRelativeTo(null);
+        setLayout(new BorderLayout());
+
+        // Left menu
+        add(buildMenu(), BorderLayout.WEST);
+
+        // CardLayout
+        contentPanel.setBackground(new Color(242, 245, 249));
+        contentPanel.setBorder(new EmptyBorder(12, 12, 12, 12));
+
+        contentPanel.add(buildPlaceholderPanel("Overview Dashboard", "Hospital summary & daily statistics"), OVERVIEW);
+        contentPanel.add(buildPlaceholderPanel("Patients & Doctors", "Person 1 module"), PATIENTS);
+        contentPanel.add(appointmentPanel, APPOINTMENTS);
+        contentPanel.add(buildPlaceholderPanel("Patient Queue", "Person 2 Queue module"), QUEUE);
+        contentPanel.add(buildPlaceholderPanel("Consultations", "Person 3 module"), CONSULTATIONS);
+        contentPanel.add(pharmacypanel, PHARMACY);
+        contentPanel.add(buildPlaceholderPanel("Billing", "Person 4 module"), BILLING);
+        contentPanel.add(buildPlaceholderPanel("Reports", "Person 5 module"), REPORTS);
+
+        add(contentPanel, BorderLayout.CENTER);
+
+        // First screen the user sees
+        showCard(APPOINTMENTS);
+        this.setVisible(true);
+    }
+
+    private JPanel buildMenu() {
+        Color sidebarBg = new Color(20, 42, 68);
+
+        JPanel sidebar = new JPanel(new BorderLayout(0, 15));
+        sidebar.setBackground(sidebarBg);
+        sidebar.setPreferredSize(new Dimension(205, 0));
+        sidebar.setBorder(new EmptyBorder(18, 12, 18, 12));
+
+        JPanel headerPanel = new JPanel(new GridLayout(2, 1, 0, 2));
+        headerPanel.setOpaque(false);
+        headerPanel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(45, 72, 105)),
+                new EmptyBorder(0, 6, 12, 6)
+        ));
+
+        JLabel titleLabel = new JLabel("Smart Hospital");
+        titleLabel.setForeground(Color.WHITE);
+        titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 18));
+
+        JLabel subTitleLabel = new JLabel("Management Portal");
+        subTitleLabel.setForeground(new Color(170, 188, 210));
+        subTitleLabel.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+
+        headerPanel.add(titleLabel);
+        headerPanel.add(subTitleLabel);
+        sidebar.add(headerPanel, BorderLayout.NORTH);
+
+       
+        JPanel menu = new JPanel(new GridLayout(0, 1, 0, 6));
+        menu.setOpaque(false);
+
+        overviewBtn = createMenuButton("Overview");
+        patientsBtn = createMenuButton("Patients");
+        appointmentsBtn = createMenuButton("Appointments");
+        queueBtn = createMenuButton("Patient Queue");
+        consultationsBtn = createMenuButton("Consultations");
+        pharmacyBtn = createMenuButton("Pharmacy");
+        billingBtn = createMenuButton("Billing");
+        reportsBtn = createMenuButton("Reports");
+
+        overviewBtn.addActionListener(e -> showCard(OVERVIEW));
+        patientsBtn.addActionListener(e -> showCard(PATIENTS));
+        appointmentsBtn.addActionListener(e -> showCard(APPOINTMENTS));
+        queueBtn.addActionListener(e -> showCard(QUEUE));
+        consultationsBtn.addActionListener(e -> showCard(CONSULTATIONS));
+        pharmacyBtn.addActionListener(e -> showCard(PHARMACY));
+        billingBtn.addActionListener(e -> showCard(BILLING));
+        reportsBtn.addActionListener(e -> showCard(REPORTS));
+
+        menu.add(overviewBtn);
+        menu.add(patientsBtn);
+        menu.add(appointmentsBtn);
+        menu.add(queueBtn);
+        menu.add(consultationsBtn);
+        menu.add(pharmacyBtn);
+        menu.add(billingBtn);
+        menu.add(reportsBtn);
+
+        sidebar.add(menu, BorderLayout.CENTER);
+
+        
+        JButton logoutBtn = new JButton("Log out");
+        logoutBtn.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        logoutBtn.setForeground(Color.WHITE);
+        logoutBtn.setBackground(new Color(180, 50, 50));
+        logoutBtn.setFocusPainted(false);
+        logoutBtn.setBorderPainted(false);
+        logoutBtn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        logoutBtn.setPreferredSize(new Dimension(0, 36));
+        logoutBtn.addActionListener(e -> logout());
+
+        sidebar.add(logoutBtn, BorderLayout.SOUTH);
+
+        return sidebar;
+    }
+
+    private JButton createMenuButton(String text) {
+        JButton btn = new JButton("  " + text);
+        btn.setHorizontalAlignment(SwingConstants.LEFT);
+        btn.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        btn.setForeground(new Color(215, 225, 235));
+        btn.setBackground(new Color(20, 42, 68));
+        btn.setFocusPainted(false);
+        btn.setBorderPainted(false);
+        btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        return btn;
+    }
+
+    public void showCard(String name) {
+        if (APPOINTMENTS.equals(name)) {
+            appointmentPanel.refreshTable();
+        }
+        // else if (QUEUE.equals(name)) { queuePanel.refreshTable(); }
+
+        highlightActiveButton(name);
+        cardLayout.show(contentPanel, name);
+    }
+
+    private void highlightActiveButton(String name) {
+        Color normalBg = new Color(20, 42, 68);
+        Color activeBg = new Color(41, 86, 138);
+
+        JButton[] allBtns = {overviewBtn, patientsBtn, appointmentsBtn, queueBtn, consultationsBtn, pharmacyBtn, billingBtn, reportsBtn};
+        for (JButton b : allBtns) {
+            b.setBackground(normalBg);
+            b.setForeground(new Color(215, 225, 235));
+        }
+
+        JButton activeBtn = switch (name) {
+            case OVERVIEW -> overviewBtn;
+            case PATIENTS -> patientsBtn;
+            case APPOINTMENTS -> appointmentsBtn;
+            case QUEUE -> queueBtn;
+            case CONSULTATIONS -> consultationsBtn;
+            case PHARMACY -> pharmacyBtn;
+            case BILLING -> billingBtn;
+            case REPORTS -> reportsBtn;
+            default -> null;
+        };
+
+        if (activeBtn != null) {
+            activeBtn.setBackground(activeBg);
+            activeBtn.setForeground(Color.WHITE);
+        }
+    }
+
+    private JPanel buildPlaceholderPanel(String title, String subtitle) {
+        JPanel p = new JPanel(new GridBagLayout());
+        p.setBackground(Color.WHITE);
+        JLabel label = new JLabel("<html><center><h2>" + title + "</h2><p style='color:gray;'>" + subtitle + "</p></center></html>");
+        p.add(label);
+        return p;
+    }
+
+    private void logout() {
+        int choice = JOptionPane.showConfirmDialog(this,
+                "Are you sure you want to log out?",
+                "Log out",
+                JOptionPane.YES_NO_OPTION);
+        if (choice == JOptionPane.YES_OPTION) {
+            dispose();
+        }
+    }
+}
