@@ -4,7 +4,7 @@ import java.awt.*;
 import java.io.IOException;
 
 import appointment.gui.AppointmentPanel;
-import pharmacy.*;
+import billing.gui.BillingPanel;
 import pharmacy.gui.PharmacyStorage;
 
 public class MainFrame extends JFrame {
@@ -24,6 +24,7 @@ public class MainFrame extends JFrame {
     // create variable here
     private final AppointmentPanel appointmentPanel;
     private final PharmacyStorage pharmacypanel;
+    private final BillingPanel billingPanel;
 
     // private final QueuePanel queuePanel;
     // private final BilingPanel bilingPanel;
@@ -40,9 +41,11 @@ public class MainFrame extends JFrame {
     public MainFrame() throws IOException {
         appointmentPanel = new AppointmentPanel();
         pharmacypanel = new PharmacyStorage() ;
+        billingPanel = new BillingPanel();
 
         setTitle("Smart Hospital Management System");
         setSize(1198, 667);
+        setResizable(false);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         setLayout(new BorderLayout());
@@ -60,7 +63,7 @@ public class MainFrame extends JFrame {
         contentPanel.add(buildPlaceholderPanel("Patient Queue", "Person 2 Queue module"), QUEUE);
         contentPanel.add(buildPlaceholderPanel("Consultations", "Person 3 module"), CONSULTATIONS);
         contentPanel.add(pharmacypanel, PHARMACY);
-        contentPanel.add(buildPlaceholderPanel("Billing", "Person 4 module"), BILLING);
+        contentPanel.add(billingPanel, BILLING);
         contentPanel.add(buildPlaceholderPanel("Reports", "Person 5 module"), REPORTS);
 
         add(contentPanel, BorderLayout.CENTER);
@@ -162,7 +165,9 @@ public class MainFrame extends JFrame {
         if (APPOINTMENTS.equals(name)) {
             appointmentPanel.refreshTable();
         }
-        // else if (QUEUE.equals(name)) { queuePanel.refreshTable(); }
+        else if (BILLING.equals(name)) {
+            billingPanel.refresh();
+        }
 
         highlightActiveButton(name);
         cardLayout.show(contentPanel, name);
