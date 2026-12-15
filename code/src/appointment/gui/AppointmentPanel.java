@@ -58,6 +58,9 @@ public class AppointmentPanel extends javax.swing.JPanel {
         );
     }
 
+    public QueueService getQueueService() { return queueService; }
+    public List<String> getDoctorIds()    { return doctorIds; }
+
     private static AppointmentRepository createDefaultRepo() {
         InMemoryAppointmentRepository repo = new InMemoryAppointmentRepository();
         LocalDate today = LocalDate.now();

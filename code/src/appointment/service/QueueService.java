@@ -58,6 +58,7 @@ public class QueueService {
     public String startConsultation(String token) {
         QueueEntry e = findByToken(token);
         if (e == null) return "Token not found.";
+        if (e.getStatus() != Status.CALLED) return "Patient must be CALLED first.";
         e.setStatus(Status.IN_CONSULTATION);
         appointmentRepo.findById(e.getAppointmentId()).ifPresent(a -> {
             a.changeStatus(AppointmentStatus.IN_PROGRESS);

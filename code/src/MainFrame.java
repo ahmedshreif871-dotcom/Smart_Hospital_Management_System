@@ -6,6 +6,7 @@ import java.io.IOException;
 import appointment.gui.AppointmentPanel;
 import billing.gui.BillingPanel;
 import pharmacy.gui.PharmacyStorage;
+import appointment.gui.QueuePanel;
 
 public class MainFrame extends JFrame {
 
@@ -23,6 +24,7 @@ public class MainFrame extends JFrame {
 
     // create variable here
     private final AppointmentPanel appointmentPanel;
+    private final QueuePanel queuePanel;
     private final PharmacyStorage pharmacypanel;
     private final BillingPanel billingPanel;
 
@@ -40,6 +42,7 @@ public class MainFrame extends JFrame {
 
     public MainFrame() throws IOException {
         appointmentPanel = new AppointmentPanel();
+        queuePanel = new QueuePanel(appointmentPanel.getQueueService(),appointmentPanel.getDoctorIds(), id -> id, id -> id);
         pharmacypanel = new PharmacyStorage() ;
         billingPanel = new BillingPanel();
 
@@ -60,7 +63,7 @@ public class MainFrame extends JFrame {
         contentPanel.add(buildPlaceholderPanel("Overview Dashboard", "Hospital summary & daily statistics"), OVERVIEW);
         contentPanel.add(buildPlaceholderPanel("Patients & Doctors", "Person 1 module"), PATIENTS);
         contentPanel.add(appointmentPanel, APPOINTMENTS);
-        contentPanel.add(buildPlaceholderPanel("Patient Queue", "Person 2 Queue module"), QUEUE);
+        contentPanel.add(queuePanel, QUEUE);
         contentPanel.add(buildPlaceholderPanel("Consultations", "Person 3 module"), CONSULTATIONS);
         contentPanel.add(pharmacypanel, PHARMACY);
         contentPanel.add(billingPanel, BILLING);
@@ -165,10 +168,13 @@ public class MainFrame extends JFrame {
         if (APPOINTMENTS.equals(name)) {
             appointmentPanel.refreshTable();
         }
+        else if (QUEUE.equals(name)) {
+            queuePanel.refresh();
+        }
         else if (BILLING.equals(name)) {
             billingPanel.refresh();
         }
-
+        
         highlightActiveButton(name);
         cardLayout.show(contentPanel, name);
     }
