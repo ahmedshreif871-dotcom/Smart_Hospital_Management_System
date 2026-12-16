@@ -173,7 +173,7 @@ public class AppointmentPanel extends javax.swing.JPanel {
         return AppointmentsTable.getValueAt(row, 0).toString();
     }
 
-    @SuppressWarnings("unchecked")
+    
     // <editor-fold defaultstate="collapsed" desc="Generated Code">                          
     private void initComponents() {
 

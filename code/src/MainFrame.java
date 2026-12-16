@@ -5,6 +5,8 @@ import java.io.IOException;
 
 import appointment.gui.AppointmentPanel;
 import billing.gui.BillingPanel;
+import doctors.gui.DoctorsPanel;
+import patients.gui.PatientPanel;
 import pharmacy.gui.PharmacyStorage;
 import appointment.gui.QueuePanel;
 
@@ -12,6 +14,7 @@ public class MainFrame extends JFrame {
 
     public static final String OVERVIEW = "OVERVIEW";
     public static final String PATIENTS = "PATIENTS";
+    public static final String DOCTORS = "DOCTORS";
     public static final String APPOINTMENTS = "APPOINTMENTS";
     public static final String QUEUE = "QUEUE";
     public static final String CONSULTATIONS = "CONSULTATIONS";
@@ -24,6 +27,8 @@ public class MainFrame extends JFrame {
 
     // create variable here
     private final AppointmentPanel appointmentPanel;
+    private final PatientPanel patientPanel;
+    private final DoctorsPanel doctorsPanel;
     private final QueuePanel queuePanel;
     private final PharmacyStorage pharmacypanel;
     private final BillingPanel billingPanel;
@@ -34,6 +39,7 @@ public class MainFrame extends JFrame {
     private JButton overviewBtn;
     private JButton patientsBtn;
     private JButton appointmentsBtn;
+    private JButton doctorsbtn;
     private JButton queueBtn;
     private JButton consultationsBtn;
     private JButton pharmacyBtn;
@@ -42,6 +48,8 @@ public class MainFrame extends JFrame {
 
     public MainFrame() throws IOException {
         appointmentPanel = new AppointmentPanel();
+        patientPanel = new PatientPanel();
+        doctorsPanel = new DoctorsPanel();
         queuePanel = new QueuePanel(appointmentPanel.getQueueService(),appointmentPanel.getDoctorIds(), id -> id, id -> id);
         pharmacypanel = new PharmacyStorage() ;
         billingPanel = new BillingPanel();
@@ -61,7 +69,8 @@ public class MainFrame extends JFrame {
         contentPanel.setBorder(new EmptyBorder(12, 12, 12, 12));
 
         contentPanel.add(buildPlaceholderPanel("Overview Dashboard", "Hospital summary & daily statistics"), OVERVIEW);
-        contentPanel.add(buildPlaceholderPanel("Patients & Doctors", "Person 1 module"), PATIENTS);
+        contentPanel.add(patientPanel, PATIENTS);
+        contentPanel.add(doctorsPanel, DOCTORS);
         contentPanel.add(appointmentPanel, APPOINTMENTS);
         contentPanel.add(queuePanel, QUEUE);
         contentPanel.add(buildPlaceholderPanel("Consultations", "Person 3 module"), CONSULTATIONS);
@@ -95,12 +104,7 @@ public class MainFrame extends JFrame {
         titleLabel.setForeground(Color.WHITE);
         titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 18));
 
-        JLabel subTitleLabel = new JLabel("Management Portal");
-        subTitleLabel.setForeground(new Color(170, 188, 210));
-        subTitleLabel.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-
         headerPanel.add(titleLabel);
-        headerPanel.add(subTitleLabel);
         sidebar.add(headerPanel, BorderLayout.NORTH);
 
        
@@ -109,6 +113,7 @@ public class MainFrame extends JFrame {
 
         overviewBtn = createMenuButton("Overview");
         patientsBtn = createMenuButton("Patients");
+        doctorsbtn = createMenuButton("Doctors");
         appointmentsBtn = createMenuButton("Appointments");
         queueBtn = createMenuButton("Patient Queue");
         consultationsBtn = createMenuButton("Consultations");
@@ -119,6 +124,7 @@ public class MainFrame extends JFrame {
         overviewBtn.addActionListener(e -> showCard(OVERVIEW));
         patientsBtn.addActionListener(e -> showCard(PATIENTS));
         appointmentsBtn.addActionListener(e -> showCard(APPOINTMENTS));
+        doctorsbtn.addActionListener(e -> showCard(DOCTORS));
         queueBtn.addActionListener(e -> showCard(QUEUE));
         consultationsBtn.addActionListener(e -> showCard(CONSULTATIONS));
         pharmacyBtn.addActionListener(e -> showCard(PHARMACY));
@@ -127,6 +133,7 @@ public class MainFrame extends JFrame {
 
         menu.add(overviewBtn);
         menu.add(patientsBtn);
+        menu.add(doctorsbtn);
         menu.add(appointmentsBtn);
         menu.add(queueBtn);
         menu.add(consultationsBtn);
@@ -183,7 +190,7 @@ public class MainFrame extends JFrame {
         Color normalBg = new Color(20, 42, 68);
         Color activeBg = new Color(41, 86, 138);
 
-        JButton[] allBtns = {overviewBtn, patientsBtn, appointmentsBtn, queueBtn, consultationsBtn, pharmacyBtn, billingBtn, reportsBtn};
+        JButton[] allBtns = {overviewBtn, patientsBtn, doctorsbtn, appointmentsBtn, queueBtn, consultationsBtn, pharmacyBtn, billingBtn, reportsBtn};
         for (JButton b : allBtns) {
             b.setBackground(normalBg);
             b.setForeground(new Color(215, 225, 235));
@@ -192,6 +199,7 @@ public class MainFrame extends JFrame {
         JButton activeBtn = switch (name) {
             case OVERVIEW -> overviewBtn;
             case PATIENTS -> patientsBtn;
+            case DOCTORS -> doctorsbtn;
             case APPOINTMENTS -> appointmentsBtn;
             case QUEUE -> queueBtn;
             case CONSULTATIONS -> consultationsBtn;
