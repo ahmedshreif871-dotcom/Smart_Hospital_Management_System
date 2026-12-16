@@ -8,9 +8,12 @@ import billing.util.Helpers;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.util.List;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -25,7 +28,6 @@ import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
-
 public class BillingPanel extends JPanel {
     private final BillingService service;
     private final DefaultTableModel tableModel = new DefaultTableModel(
@@ -33,95 +35,135 @@ public class BillingPanel extends JPanel {
         @Override public boolean isCellEditable(int row, int column) { return false; }
     };
     private final JTable table = new JTable(tableModel);
-    private final JTextField searchField = UiStyle.field(20);
-    private final JLabel selectedInfo = new JLabel("Select an invoice to view its details.");
-    private final JLabel summary = new JLabel(" ");
     private final JPanel tableArea = new JPanel(new BorderLayout());
     private final JLabel emptyState = new JLabel("No invoices found. Create a new invoice to get started.", JLabel.CENTER);
+    private final JTextField searchField = UiStyle.field(22);
+    private final JLabel summary = new JLabel(" ");
     private JButton addItemButton;
     private JButton discountButton;
     private JButton paymentButton;
     private JButton historyButton;
 
-    // Ahmed add this to add panel in Main frame
     public BillingPanel() {
         this(new BillingService(
-                new billing.repository.FileInvoiceRepository(java.nio.file.Paths.get("data", "invoices.txt")),
+                new billing.repository.FileInvoiceRepository(
+                        Files.exists(Paths.get("code", "data"))
+                                ? Paths.get("code", "data", "invoices.txt")
+                                : Paths.get("data", "invoices.txt")
+                ),
                 billing.util.ActivityLog.getInstance()
         ));
     }
 
     public BillingPanel(BillingService service) {
         this.service = service;
-        setLayout(new BorderLayout(0, 16));
+        setLayout(new BorderLayout(0, 14));
         setBackground(UiStyle.BG);
-        setBorder(BorderFactory.createEmptyBorder(25, 28, 25, 28));
 
-        JPanel top = new JPanel(new BorderLayout());
-        top.setOpaque(false);
-        JLabel title = new JLabel("Billing Management");
-        title.setFont(new Font("Arial", Font.BOLD, 22));
-        title.setForeground(UiStyle.TEXT);
-        JLabel subtitle = new JLabel("Create invoices, manage payments and track outstanding balances");
-        subtitle.setFont(new Font("Arial", Font.PLAIN, 12));
-        subtitle.setForeground(UiStyle.MUTED);
-        JPanel headings = new JPanel(new GridLayout(2, 1, 0, 5));
-        headings.setOpaque(false);
-        headings.add(title);
-        headings.add(subtitle);
-        top.add(headings, BorderLayout.WEST);
-        add(top, BorderLayout.NORTH);
+        JPanel topBar = new JPanel(new BorderLayout());
+        topBar.setBackground(UiStyle.CARD_BG);
+        topBar.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(226, 232, 240)),
+                BorderFactory.createEmptyBorder(12, 24, 12, 24)
+        ));
 
-        JPanel center = new JPanel(new BorderLayout(0, 10));
-        center.setOpaque(false);
-        JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        toolbar.setOpaque(false);
-        searchField.setToolTipText("Search by invoice ID, patient ID or patient name");
-        JButton search = UiStyle.button("Search", UiStyle.NAVY);
-        JButton clear = UiStyle.button("Show All", new Color(105, 119, 140));
-        JButton create = UiStyle.button("+ New Invoice", UiStyle.BLUE);
-        toolbar.add(new JLabel("Search")); toolbar.add(searchField); toolbar.add(search); toolbar.add(clear);
-        toolbar.add(javax.swing.Box.createHorizontalStrut(20)); toolbar.add(create);
-        center.add(toolbar, BorderLayout.NORTH);
+        JLabel title = new JLabel("Billing");
+        title.setFont(new Font("Segoe UI Black", Font.BOLD, 20));
+        title.setForeground(UiStyle.NAVY);
+        topBar.add(title, BorderLayout.WEST);
+
+        JPanel topRight = new JPanel(new FlowLayout(FlowLayout.RIGHT, 18, 0));
+        topRight.setOpaque(false);
+        JButton create = UiStyle.button("+ New Invoice", UiStyle.NAVY);
+        JLabel statusOnline = new JLabel("online");
+        statusOnline.setFont(new Font("Segoe UI Black", Font.BOLD, 14));
+        statusOnline.setForeground(UiStyle.GREEN);
+        topRight.add(create);
+        topRight.add(statusOnline);
+        topBar.add(topRight, BorderLayout.EAST);
+
+        add(topBar, BorderLayout.NORTH);
+
+        JPanel body = new JPanel(new BorderLayout(0, 12));
+        body.setOpaque(false);
+        body.setBorder(BorderFactory.createEmptyBorder(4, 24, 20, 24));
+
+        JPanel searchCard = new JPanel(new BorderLayout());
+        searchCard.setBackground(UiStyle.CARD_BG);
+        searchCard.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(226, 232, 240)),
+                BorderFactory.createEmptyBorder(10, 16, 10, 16)
+        ));
+
+        JPanel searchLeft = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        searchLeft.setOpaque(false);
+        JLabel searchLbl = new JLabel("Search:");
+        searchLbl.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        searchLbl.setForeground(UiStyle.NAVY);
+        searchField.setToolTipText("Search by Invoice ID, Patient ID or Patient Name");
+        JButton search = UiStyle.button("Search", UiStyle.TEAL);
+        JButton clear = UiStyle.button("Show All", UiStyle.ORANGE);
+
+        searchLeft.add(searchLbl);
+        searchLeft.add(searchField);
+        searchLeft.add(search);
+        searchLeft.add(clear);
+        searchCard.add(searchLeft, BorderLayout.WEST);
+
+        summary.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        summary.setForeground(UiStyle.TEXT);
+        JPanel summaryWrap = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 6));
+        summaryWrap.setOpaque(false);
+        summaryWrap.add(summary);
+        searchCard.add(summaryWrap, BorderLayout.EAST);
+
+        body.add(searchCard, BorderLayout.NORTH);
 
         table.setRowHeight(30);
-        table.setFont(new Font("Arial", Font.PLAIN, 12));
-        table.getTableHeader().setFont(new Font("Arial", Font.BOLD, 11));
-        table.getTableHeader().setBackground(new Color(235, 240, 248));
+        table.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        table.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 12));
+        table.getTableHeader().setBackground(new Color(241, 245, 249));
+        table.getTableHeader().setForeground(UiStyle.TEXT);
+        table.getTableHeader().setPreferredSize(new Dimension(0, 32));
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setFillsViewportHeight(true);
-        table.getColumnModel().getColumn(8).setCellRenderer(new StatusRenderer());
-        table.getColumnModel().getColumn(0).setPreferredWidth(105);
-        table.getColumnModel().getColumn(1).setPreferredWidth(175);
-        table.getColumnModel().getColumn(8).setPreferredWidth(105);
-        JScrollPane scroll = new JScrollPane(table);
-        scroll.setBorder(BorderFactory.createLineBorder(new Color(225, 231, 239)));
-        tableArea.setOpaque(false);
-        emptyState.setFont(new Font("Arial", Font.PLAIN, 13));
-        emptyState.setForeground(UiStyle.MUTED);
-        emptyState.setBorder(BorderFactory.createLineBorder(new Color(225, 231, 239)));
-        tableArea.add(scroll, BorderLayout.CENTER);
-        center.add(tableArea, BorderLayout.CENTER);
+        table.setGridColor(new Color(226, 232, 240));
+        table.setShowGrid(true);
 
-        JPanel bottom = new JPanel(new BorderLayout(0, 10));
+        table.getColumnModel().getColumn(8).setCellRenderer(new StatusRenderer());
+        table.getColumnModel().getColumn(0).setPreferredWidth(100);
+        table.getColumnModel().getColumn(1).setPreferredWidth(175);
+        table.getColumnModel().getColumn(8).setPreferredWidth(110);
+
+        tableArea.setOpaque(true);
+        tableArea.setBackground(Color.WHITE);
+        emptyState.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        emptyState.setForeground(UiStyle.MUTED);
+        emptyState.setBorder(BorderFactory.createLineBorder(new Color(226, 232, 240)));
+
+        body.add(tableArea, BorderLayout.CENTER);
+
+        JPanel bottom = new JPanel(new BorderLayout());
         bottom.setOpaque(false);
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        bottom.setBorder(BorderFactory.createEmptyBorder(4, 0, 0, 0));
+
+
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         actions.setOpaque(false);
-        addItemButton = UiStyle.button("Add Service / Medicine", new Color(74, 126, 168));
+        addItemButton = UiStyle.button("Add Service / Medicine", UiStyle.BLUE_ACTION);
         discountButton = UiStyle.button("Apply Discount", UiStyle.ORANGE);
         paymentButton = UiStyle.button("Record Payment", UiStyle.GREEN);
         historyButton = UiStyle.button("Payment History", UiStyle.NAVY);
-        actions.add(addItemButton); actions.add(discountButton); actions.add(paymentButton); actions.add(historyButton);
+
+        actions.add(addItemButton);
+        actions.add(discountButton);
+        actions.add(paymentButton);
+        actions.add(historyButton);
+        bottom.add(actions, BorderLayout.EAST);
+
         setInvoiceActionsEnabled(false);
-        selectedInfo.setForeground(UiStyle.MUTED);
-        selectedInfo.setFont(new Font("Arial", Font.PLAIN, 12));
-        bottom.add(selectedInfo, BorderLayout.NORTH);
-        bottom.add(actions, BorderLayout.CENTER);
-        summary.setForeground(UiStyle.TEXT);
-        summary.setFont(new Font("Arial", Font.BOLD, 12));
-        bottom.add(summary, BorderLayout.SOUTH);
-        center.add(bottom, BorderLayout.SOUTH);
-        add(center, BorderLayout.CENTER);
+        body.add(bottom, BorderLayout.SOUTH);
+        add(body, BorderLayout.CENTER);
 
         search.addActionListener(e -> refreshTable(service.search(searchField.getText())));
         searchField.addActionListener(e -> refreshTable(service.search(searchField.getText())));
@@ -133,7 +175,6 @@ public class BillingPanel extends JPanel {
         historyButton.addActionListener(e -> paymentHistory());
         table.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
-                updateSelectedInfo();
                 setInvoiceActionsEnabled(table.getSelectedRow() >= 0);
             }
         });
@@ -145,27 +186,34 @@ public class BillingPanel extends JPanel {
     private void refreshTable(List<Invoice> invoices) {
         tableModel.setRowCount(0);
         for (Invoice inv : invoices) {
-            tableModel.addRow(new Object[]{inv.getId(), inv.getPatientName() + " (" + inv.getPatientId() + ")",
-                inv.getDate(), Helpers.formatMoney(inv.getSubtotal()), Helpers.formatMoney(inv.getDiscountAmount()),
-                Helpers.formatMoney(inv.getTotal()), Helpers.formatMoney(inv.getPaid()),
-                Helpers.formatMoney(inv.getRemaining()), inv.getStatus().getLabel()});
+            tableModel.addRow(new Object[]{
+                inv.getId(),
+                inv.getPatientName() + " (" + inv.getPatientId() + ")",
+                inv.getDate(),
+                Helpers.formatMoney(inv.getSubtotal()),
+                Helpers.formatMoney(inv.getDiscountAmount()),
+                Helpers.formatMoney(inv.getTotal()),
+                Helpers.formatMoney(inv.getPaid()),
+                Helpers.formatMoney(inv.getRemaining()),
+                inv.getStatus().getLabel()
+            });
         }
+        tableArea.removeAll();
         if (tableModel.getRowCount() == 0) {
-            tableArea.removeAll();
             tableArea.add(emptyState, BorderLayout.CENTER);
         } else {
-            tableArea.removeAll();
             JScrollPane scroll = new JScrollPane(table);
-            scroll.setBorder(BorderFactory.createLineBorder(new Color(225, 231, 239)));
+            scroll.setBorder(BorderFactory.createLineBorder(new Color(226, 232, 240)));
+            scroll.getViewport().setBackground(Color.WHITE);
             tableArea.add(scroll, BorderLayout.CENTER);
         }
         tableArea.revalidate();
         tableArea.repaint();
+
         if (table.getSelectedRow() < 0) setInvoiceActionsEnabled(false);
-        summary.setText("Invoices: " + service.getAllInvoices().size() + "     |     Collected: "
-                + Helpers.formatMoney(service.getTotalCollected()) + "     |     Outstanding: "
-                + Helpers.formatMoney(service.getTotalOutstanding()));
-        updateSelectedInfo();
+        summary.setText("Invoices: " + service.getAllInvoices().size()
+                + "   |   Collected: " + Helpers.formatMoney(service.getTotalCollected())
+                + "   |   Outstanding: " + Helpers.formatMoney(service.getTotalOutstanding()));
     }
 
     private void setInvoiceActionsEnabled(boolean enabled) {
@@ -181,14 +229,6 @@ public class BillingPanel extends JPanel {
         return service.findById(String.valueOf(table.getValueAt(row, 0)));
     }
 
-    private void updateSelectedInfo() {
-        Invoice inv = null;
-        int row = table.getSelectedRow();
-        if (row >= 0) inv = service.findById(String.valueOf(table.getValueAt(row, 0)));
-        selectedInfo.setText(inv == null ? "Select an invoice to view its details."
-                : "Selected: " + inv.getId() + "  |  " + inv.getPatientName() + "  |  " + inv.getStatus().getLabel());
-        setInvoiceActionsEnabled(inv != null);
-    }
 
     private void createInvoice() {
         JTextField id = UiStyle.field(16), name = UiStyle.field(16), fee = UiStyle.field(16);
@@ -263,7 +303,7 @@ public class BillingPanel extends JPanel {
             JLabel label = (JLabel) super.getTableCellRendererComponent(
                     table, value, selected, focused, row, column);
             label.setHorizontalAlignment(JLabel.CENTER);
-            label.setFont(new Font("Arial", Font.BOLD, 11));
+            label.setFont(new Font("Segoe UI", Font.BOLD, 11));
             if (!selected) {
                 String status = value == null ? "" : value.toString();
                 if ("PAID".equalsIgnoreCase(status)) {
