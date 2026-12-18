@@ -23,8 +23,32 @@ public class DoctorsPanel extends javax.swing.JPanel {
      */
     public DoctorsPanel() {
         initComponents();
+        jTable1.setDefaultEditor(Object.class, null);   // read-only table: the user cannot edit cells by hand
         loadDepartmentChoices();
         refreshDoctors(false);
+        // the button switches between Deactivate (red) and Activate (green) by the selected row
+        jTable1.getSelectionModel().addListSelectionListener(e -> { if (!e.getValueIsAdjusting()) updateToggleButton(); });
+        // keep the button's place in the layout even when it is hidden, so the other buttons do not move
+        if (deactive_btn.getParent().getLayout() instanceof javax.swing.GroupLayout gl) {
+            gl.setHonorsVisibility(deactive_btn, Boolean.FALSE);
+            gl.setHonorsVisibility(edit_btn, Boolean.FALSE);
+            gl.setHonorsVisibility(details_btn, Boolean.FALSE);
+        }
+        updateToggleButton();
+    }
+
+    private static final java.awt.Color DEACTIVATE_COLOR = new java.awt.Color(255, 0, 51);
+    private static final java.awt.Color ACTIVATE_COLOR = new java.awt.Color(0, 153, 51);
+
+    /** Row buttons (Edit, View details, Activate/Deactivate) are hidden when nothing is selected. Shows "Activate" (green) when the selected doctor is inactive, otherwise "Deactivate" (red). */
+    private void updateToggleButton() {
+        int row = jTable1.getSelectedRow();
+        boolean inactive = row >= 0 && "Inactive".equalsIgnoreCase(String.valueOf(jTable1.getValueAt(row, 4)));
+        deactive_btn.setVisible(row >= 0);   // shown only when a row is selected
+        edit_btn.setVisible(row >= 0);
+        details_btn.setVisible(row >= 0);
+        deactive_btn.setText(inactive ? "Activate" : "Deactivate");
+        deactive_btn.setBackground(inactive ? ACTIVATE_COLOR : DEACTIVATE_COLOR);
     }
 
     /**
@@ -56,6 +80,7 @@ public class DoctorsPanel extends javax.swing.JPanel {
         jTable1 = new javax.swing.JTable();
         jPanel4 = new javax.swing.JPanel();
         edit_btn = new javax.swing.JButton();
+        details_btn = new javax.swing.JButton();
         deactive_btn = new javax.swing.JButton();
         addDepartment_btn = new javax.swing.JButton();
 
@@ -106,7 +131,7 @@ public class DoctorsPanel extends javax.swing.JPanel {
         jLabel1.setText("Search by");
 
         search_options_comboBox.setFont(new java.awt.Font("Segoe UI Black", 1, 12)); // NOI18N
-        search_options_comboBox.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Doctor ID", "Doctor name", "phone", " " }));
+        search_options_comboBox.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Doctor ID", "Doctor name", "phone"}));
         search_options_comboBox.addActionListener(this::search_options_comboBoxActionPerformed);
 
         jLabel5.setFont(new java.awt.Font("Segoe UI Black", 1, 14)); // NOI18N
@@ -234,6 +259,12 @@ public class DoctorsPanel extends javax.swing.JPanel {
         edit_btn.setText("Edit doctor");
         edit_btn.addActionListener(this::edit_btnActionPerformed);
 
+        details_btn.setBackground(new java.awt.Color(0, 153, 153));
+        details_btn.setFont(new java.awt.Font("Segoe UI Black", 1, 14)); // NOI18N
+        details_btn.setForeground(new java.awt.Color(255, 255, 255));
+        details_btn.setText("View details");
+        details_btn.addActionListener(this::details_btnActionPerformed);
+
         deactive_btn.setBackground(new java.awt.Color(255, 0, 51));
         deactive_btn.setFont(new java.awt.Font("Segoe UI Black", 1, 14)); // NOI18N
         deactive_btn.setForeground(new java.awt.Color(255, 255, 255));
@@ -256,6 +287,8 @@ public class DoctorsPanel extends javax.swing.JPanel {
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                 .addComponent(edit_btn)
                 .addGap(18, 18, 18)
+                .addComponent(details_btn)
+                .addGap(18, 18, 18)
                 .addComponent(deactive_btn)
                 .addGap(19, 19, 19))
         );
@@ -265,6 +298,7 @@ public class DoctorsPanel extends javax.swing.JPanel {
                 .addContainerGap(27, Short.MAX_VALUE)
                 .addGroup(jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(edit_btn)
+                    .addComponent(details_btn)
                     .addComponent(deactive_btn)
                     .addComponent(addDepartment_btn))
                 .addGap(25, 25, 25))
@@ -298,13 +332,37 @@ public class DoctorsPanel extends javax.swing.JPanel {
         );
     }// </editor-fold>                        
 
+    private void details_btnActionPerformed(java.awt.event.ActionEvent evt) {
+        Doctor doctor = selectedDoctor();
+        if (doctor == null) return;
+        JOptionPane.showMessageDialog(this,
+                "Doctor ID: " + doctor.getId() +
+                "\nName: " + doctor.getName() +
+                "\nPhone: " + doctor.getPhone() +
+                "\nDepartment: " + doctor.getDepartment() +
+                "\nSpecialty: " + doctor.getSpecialty() +
+                "\nWorking days: " + doctor.getWorkingDays() +
+                "\nWorking hours: " + doctor.getStart() + " - " + doctor.getEnd() +
+                "\nAppointment duration: " + doctor.getDuration() + " min" +
+                "\nConsultation fee: " + doctor.getFee() +
+                "\nStatus: " + (doctor.isActive() ? "Active" : "Inactive"),
+                "Doctor Details", JOptionPane.INFORMATION_MESSAGE);
+    }
+
     private void deactive_btnActionPerformed(java.awt.event.ActionEvent evt) {
         Doctor doctor = selectedDoctor();
-        if (doctor == null || !doctor.isActive()) return;
+        if (doctor == null) return;
+        boolean activating = !doctor.isActive();
         int answer = JOptionPane.showConfirmDialog(this,
-                "Deactivate " + doctor.getName() + "?", "Confirm Deactivation", JOptionPane.YES_NO_OPTION);
+                (activating ? "Activate " : "Deactivate ") + doctor.getName() + "?",
+                activating ? "Confirm Activation" : "Confirm Deactivation", JOptionPane.YES_NO_OPTION);
         if (answer == JOptionPane.YES_OPTION) {
-            try { HospitalData.DOCTORS.deactivate(doctor.getId()); refreshDoctors(false); }
+            try {
+                if (activating) HospitalData.DOCTORS.activate(doctor.getId());
+                else HospitalData.DOCTORS.deactivate(doctor.getId());
+                refreshDoctors(false);
+                updateToggleButton();
+            }
             catch (RuntimeException ex) { showError(ex); }
         }
     }
@@ -396,6 +454,7 @@ public class DoctorsPanel extends javax.swing.JPanel {
     private javax.swing.JComboBox<String> Department_comboBox;
     private javax.swing.JButton addDepartment_btn;
     private javax.swing.JButton deactive_btn;
+    private javax.swing.JButton details_btn;
     private javax.swing.JButton edit_btn;
     private javax.swing.JLabel jLabel1;
     private javax.swing.JLabel jLabel2;

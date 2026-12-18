@@ -26,7 +26,31 @@ public class PatientPanel extends javax.swing.JPanel {
      */
     public PatientPanel() {
         initComponents();
+        jTable1.setDefaultEditor(Object.class, null);   // read-only table: the user cannot edit cells by hand
         refreshPatients(false);
+        // the button switches between Deactivate (red) and Activate (green) by the selected row
+        jTable1.getSelectionModel().addListSelectionListener(e -> { if (!e.getValueIsAdjusting()) updateToggleButton(); });
+        // keep the button's place in the layout even when it is hidden, so the other buttons do not move
+        if (deactive_btn.getParent().getLayout() instanceof javax.swing.GroupLayout gl) {
+            gl.setHonorsVisibility(deactive_btn, Boolean.FALSE);
+            gl.setHonorsVisibility(edit_btn, Boolean.FALSE);
+            gl.setHonorsVisibility(details_btn, Boolean.FALSE);
+        }
+        updateToggleButton();
+    }
+
+    private static final java.awt.Color DEACTIVATE_COLOR = new java.awt.Color(255, 0, 51);
+    private static final java.awt.Color ACTIVATE_COLOR = new java.awt.Color(0, 153, 51);
+
+    /** Row buttons (Edit, View details, Activate/Deactivate) are hidden when nothing is selected. Shows "Activate" (green) when the selected patient is inactive, otherwise "Deactivate" (red). */
+    private void updateToggleButton() {
+        int row = jTable1.getSelectedRow();
+        boolean inactive = row >= 0 && "Inactive".equalsIgnoreCase(String.valueOf(jTable1.getValueAt(row, 5)));
+        deactive_btn.setVisible(row >= 0);   // shown only when a row is selected
+        edit_btn.setVisible(row >= 0);
+        details_btn.setVisible(row >= 0);
+        deactive_btn.setText(inactive ? "Activate" : "Deactivate");
+        deactive_btn.setBackground(inactive ? ACTIVATE_COLOR : DEACTIVATE_COLOR);
     }
 
     /**
@@ -297,14 +321,18 @@ public class PatientPanel extends javax.swing.JPanel {
 
     private void deactive_btnActionPerformed(java.awt.event.ActionEvent evt) {
         Patient patient = selectedPatient();
-        if (patient == null || !patient.isActive()) return;
+        if (patient == null) return;
+        boolean activating = !patient.isActive();
         int answer = JOptionPane.showConfirmDialog(this,
-                "Deactivate " + patient.getName() + "? The patient record will be retained.",
-                "Confirm Deactivation", JOptionPane.YES_NO_OPTION);
+                activating ? "Activate " + patient.getName() + "?"
+                           : "Deactivate " + patient.getName() + "? The patient record will be retained.",
+                activating ? "Confirm Activation" : "Confirm Deactivation", JOptionPane.YES_NO_OPTION);
         if (answer == JOptionPane.YES_OPTION) {
             try {
-                HospitalData.PATIENTS.deactivate(patient.getId());
+                if (activating) HospitalData.PATIENTS.activate(patient.getId());
+                else HospitalData.PATIENTS.deactivate(patient.getId());
                 refreshPatients(false);
+                updateToggleButton();
             } catch (RuntimeException ex) { showError(ex); }
         }
     }

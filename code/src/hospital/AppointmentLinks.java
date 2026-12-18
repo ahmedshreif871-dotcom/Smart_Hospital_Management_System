@@ -54,6 +54,14 @@ public final class AppointmentLinks {
                 .collect(Collectors.toList());
     }
 
+    /** IDs of all active patients (used to fill the patient combo box). */
+    public static List<String> activePatientIds() {
+        return HospitalData.PATIENTS.getAll().stream()
+                .filter(Patient::isActive)
+                .map(Patient::getId)
+                .collect(Collectors.toList());
+    }
+
     public static String patientName(String patientId) {
         return HospitalData.PATIENTS.find(patientId).map(Patient::getName).orElse(patientId);
     }

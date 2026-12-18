@@ -31,6 +31,7 @@ public class AppointmentPanel extends javax.swing.JPanel {
     private final AppointmentService appointmentService;
     private final QueueService queueService;
     private final Supplier<List<String>> doctorIdsSupplier;
+    private final Supplier<List<String>> patientIdsSupplier;
     private final Function<String, String> patientNameResolver;
     private final Function<String, String> doctorNameResolver;
 
@@ -51,6 +52,7 @@ public class AppointmentPanel extends javax.swing.JPanel {
             ),
             new QueueService(sharedRepo),
             AppointmentLinks::activeDoctorIds,
+            AppointmentLinks::activePatientIds,
             AppointmentLinks::patientName,
             AppointmentLinks::doctorName
         );
@@ -65,11 +67,13 @@ public class AppointmentPanel extends javax.swing.JPanel {
             AppointmentService appointmentService,
             QueueService queueService,
             Supplier<List<String>> doctorIdsSupplier,
+            Supplier<List<String>> patientIdsSupplier,
             Function<String, String> patientNameResolver,
             Function<String, String> doctorNameResolver) {
         this.appointmentService = appointmentService;
         this.queueService = queueService;
         this.doctorIdsSupplier = doctorIdsSupplier;
+        this.patientIdsSupplier = patientIdsSupplier;
         this.patientNameResolver = patientNameResolver != null ? patientNameResolver : id -> id;
         this.doctorNameResolver = doctorNameResolver != null ? doctorNameResolver : id -> id;
 
@@ -98,6 +102,14 @@ public class AppointmentPanel extends javax.swing.JPanel {
         String name = doctorNameResolver.apply(doctorId);
         return (name == null || name.equals(doctorId)) ? doctorId : doctorId + " - " + name;
     }
+
+    /** Label shown in the patient combo box: "P-0001 - Name". */
+    private String patientLabel(String patientId) {
+        String name = patientNameResolver.apply(patientId);
+        return (name == null || name.equals(patientId)) ? patientId : patientId + " - " + name;
+    }
+
+    private static String idOf(Object label) { return doctorIdOf(label); }
 
     /** Extracts the doctor id back from a combo label. */
     private static String doctorIdOf(Object label) {
@@ -458,7 +470,14 @@ public class AppointmentPanel extends javax.swing.JPanel {
     }                                         
 
     private void Book_btnActionPerformed(java.awt.event.ActionEvent evt) {                                         
-        JTextField patientField = new JTextField();
+        List<String> activePatients = patientIdsSupplier.get();
+        if (activePatients.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "There are no active patients. Add a patient in the Patients screen first.",
+                    "Book Appointment", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        JComboBox<String> patientBox = new JComboBox<>();
+        for (String patId : activePatients) patientBox.addItem(patientLabel(patId));
         List<String> activeDoctors = doctorIdsSupplier.get();
         if (activeDoctors.isEmpty()) {
             JOptionPane.showMessageDialog(this, "There are no active doctors. Add a doctor in the Doctors screen first.",
@@ -477,8 +496,8 @@ public class AppointmentPanel extends javax.swing.JPanel {
                 durationField.setText(String.valueOf(AppointmentLinks.doctorDuration(doctorIdOf(doctorBox.getSelectedItem())))));
 
         Object[] form = {
-            "Patient ID:", patientField,
-            "Doctor ID:", doctorBox,
+            "Patient:", patientBox,
+            "Doctor:", doctorBox,
             "Date (YYYY-MM-DD):", dateField,
             "Start Time (HH:mm):", startField,
             "Duration (minutes):", durationField
@@ -487,7 +506,7 @@ public class AppointmentPanel extends javax.swing.JPanel {
         int choice = JOptionPane.showConfirmDialog(this, form, "Book Appointment", JOptionPane.OK_CANCEL_OPTION);
         if (choice == JOptionPane.OK_OPTION) {
             try {
-                String patientId = patientField.getText().trim();
+                String patientId = idOf(patientBox.getSelectedItem());
                 String doctorId = doctorIdOf(doctorBox.getSelectedItem());
                 LocalDate date = LocalDate.parse(dateField.getText().trim());
                 LocalTime start = LocalTime.parse(startField.getText().trim());

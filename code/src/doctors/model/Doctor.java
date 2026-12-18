@@ -6,4 +6,5 @@ public class Doctor {
  public String getId(){return id;} public String getName(){return name;} public String getPhone(){return phone;} public String getDepartment(){return department;} public String getSpecialty(){return specialty;} public String getWorkingDays(){return workingDays;} public LocalTime getStart(){return start;} public LocalTime getEnd(){return end;} public int getDuration(){return duration;} public double getFee(){return fee;} public boolean isActive(){return active;}
  public void update(String n,String p,String dep,String spec,String days,LocalTime s,LocalTime e,int d,double f){name=n;phone=p;department=dep;specialty=spec;workingDays=days;start=s;end=e;duration=d;fee=f;}
  public void deactivate(){active=false;}
+ public void activate(){active=true;}
 }

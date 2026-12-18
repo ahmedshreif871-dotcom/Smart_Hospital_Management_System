@@ -13,4 +13,5 @@ public class Patient {
     public String getEmergencyContact(){return emergencyContact;} public boolean isActive(){return active;}
     public void update(String name,String phone,String address,LocalDate dob,String emergency){this.name=name;this.phone=phone;this.address=address;this.dateOfBirth=dob;this.emergencyContact=emergency;}
     public void deactivate(){active=false;}
+    public void activate(){active=true;}
 }
