@@ -12,6 +12,8 @@ import java.awt.GridLayout;
 import java.time.LocalDate;
 import java.time.Period;
 import java.util.List;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 
 /**
  *
@@ -373,7 +375,8 @@ public class PatientPanel extends javax.swing.JPanel {
                 oldPatient == null ? "Add Patient" : "Edit Patient", JOptionPane.OK_CANCEL_OPTION);
         if (result != JOptionPane.OK_OPTION) return;
         try {
-            LocalDate birthDate = LocalDate.parse(dob.getText().trim());
+            DateTimeFormatter fmt = DateTimeFormatter.ofPattern("yyyy-M-d");
+            LocalDate birthDate = LocalDate.parse(dob.getText().trim(), fmt);
             if (oldPatient == null) {
                 Patient added = HospitalData.PATIENTS.add(name.getText(), phone.getText(), address.getText(), birthDate, emergency.getText());
                 JOptionPane.showMessageDialog(this, "Patient registered. ID: " + added.getId());
@@ -381,7 +384,13 @@ public class PatientPanel extends javax.swing.JPanel {
                 HospitalData.PATIENTS.edit(oldPatient.getId(), name.getText(), phone.getText(), address.getText(), birthDate, emergency.getText());
             }
             refreshPatients(false);
-        } catch (Exception ex) { showError(ex); }
+        } catch (DateTimeParseException ex) {
+            JOptionPane.showMessageDialog(this,
+                    "Please enter a valid date in format YYYY-MM-DD (e.g. 2006-02-03).",
+                    "Invalid Date", JOptionPane.ERROR_MESSAGE);
+        } catch (Exception ex) {
+            showError(ex);
+        }
     }
 
     private void showError(Exception ex) {
