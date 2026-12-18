@@ -56,7 +56,31 @@ public class QueuePanel extends javax.swing.JPanel {
 
         queuetable.setDefaultEditor(Object.class, null);   // read-only table
         queuetable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        setupButtons();
         refresh();
+    }
+
+    /** Colors the buttons like the rest of the program and shows the row buttons only when a row is selected. */
+    private void setupButtons() {
+        ButtonStyle.apply(call_next_btn, ButtonStyle.SUCCESS, 12);
+        ButtonStyle.apply(start_btn, ButtonStyle.PRIMARY, 12);
+        ButtonStyle.apply(NoResponse_btn, ButtonStyle.DANGER, 12);
+
+        // keep the buttons' places in the layout while hidden, so the others do not move
+        if (jPanel6.getLayout() instanceof javax.swing.GroupLayout gl) {
+            gl.setHonorsVisibility(start_btn, Boolean.FALSE);
+            gl.setHonorsVisibility(NoResponse_btn, Boolean.FALSE);
+        }
+        queuetable.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) updateRowButtons();
+        });
+        updateRowButtons();
+    }
+
+    private void updateRowButtons() {
+        boolean selected = queuetable.getSelectedRow() >= 0;
+        start_btn.setVisible(selected);
+        NoResponse_btn.setVisible(selected);
     }
 
     /**

@@ -42,7 +42,7 @@ public class MedicineHandle {
         setMax(max+1);
     }
     
-    public static List<Medicine>loadStorage() throws IOException{
+    public static synchronized List<Medicine>loadStorage() throws IOException{
         List<Medicine> arr= new ArrayList<>();
         try (BufferedReader r =new BufferedReader(new FileReader("data/pharmacystorage.txt")))
         {
@@ -64,7 +64,7 @@ public class MedicineHandle {
       return arr;  
     }
     
-    public static void saveStorage(List<Medicine>arr) throws IOException{
+    public static synchronized void saveStorage(List<Medicine>arr) throws IOException{
         
         try (BufferedWriter w =new BufferedWriter(new FileWriter("data/pharmacystorage.txt")))
            {
@@ -76,7 +76,7 @@ public class MedicineHandle {
            }
     }
     
-    public static boolean addNewMedicine(Medicine m) throws IOException{
+    public static synchronized boolean addNewMedicine(Medicine m) throws IOException{
         if(m==null)
             return false;
        
@@ -101,7 +101,7 @@ public class MedicineHandle {
         return false;
     }
     
-    public static void rename(int id, String newName) throws IOException {
+    public static synchronized void rename(int id, String newName) throws IOException {
     List<Medicine> ms = loadStorage();
 
         for (int i = 0; i < ms.size(); i++) 
@@ -115,7 +115,7 @@ public class MedicineHandle {
     
     }
     
-    public static void reType(int id, String newType) throws IOException {
+    public static synchronized void reType(int id, String newType) throws IOException {
     List<Medicine> ms = loadStorage();
 
         for (int i = 0; i < ms.size(); i++) 
@@ -127,7 +127,7 @@ public class MedicineHandle {
         
    }
     
-    public static void rePrice(int id, int newPrice) throws IOException {
+    public static synchronized void rePrice(int id, int newPrice) throws IOException {
     List<Medicine> ms = loadStorage();
 
         for (int i = 0; i < ms.size(); i++) 
@@ -140,7 +140,7 @@ public class MedicineHandle {
    }
     
     
-    public static void reStorage(int id, int newQuantity) throws IOException {
+    public static synchronized void reStorage(int id, int newQuantity) throws IOException {
     List<Medicine> ms = loadStorage();
 
         for (int i = 0; i < ms.size(); i++) 

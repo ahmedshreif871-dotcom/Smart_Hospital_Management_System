@@ -69,6 +69,10 @@ public class AppointmentService {
         return changeStatus(appointmentId, AppointmentStatus.NO_SHOW);
     }
 
+    public String complete(String appointmentId) {
+        return changeStatus(appointmentId, AppointmentStatus.COMPLETED);
+    }
+
     public List<TimeSlot> getAvailableSlots(String doctorId, LocalDate date, int minutes) {
         List<TimeSlot> list = new ArrayList<>();
         if (!doctors.existsAndActive(doctorId)) return list;

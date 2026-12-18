@@ -90,8 +90,38 @@ public class AppointmentPanel extends javax.swing.JPanel {
         Doctors_combobox.addActionListener(e -> { if (!reloadingDoctors) refreshTable(); });
 
         AppointmentsTable.setDefaultEditor(Object.class, null);
+        setupButtons();
         setViewMode("DAY");
 
+    }
+
+    /** Colors the buttons like the rest of the program and shows the row buttons only when a row is selected. */
+    private void setupButtons() {
+        ButtonStyle.apply(Book_btn, ButtonStyle.PRIMARY, 13);
+        ButtonStyle.apply(Check_in_btn, ButtonStyle.SUCCESS, 13);
+        ButtonStyle.apply(Reschedule_btn, ButtonStyle.INFO, 13);
+        ButtonStyle.apply(Cancel_btn, ButtonStyle.DANGER, 13);
+        ButtonStyle.apply(NoShow_btn, ButtonStyle.WARNING, 13);
+
+        // keep the buttons' places in the layout while hidden, so the others do not move
+        if (jPanel4.getLayout() instanceof javax.swing.GroupLayout gl) {
+            gl.setHonorsVisibility(Check_in_btn, Boolean.FALSE);
+            gl.setHonorsVisibility(Reschedule_btn, Boolean.FALSE);
+            gl.setHonorsVisibility(Cancel_btn, Boolean.FALSE);
+            gl.setHonorsVisibility(NoShow_btn, Boolean.FALSE);
+        }
+        AppointmentsTable.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) updateRowButtons();
+        });
+        updateRowButtons();
+    }
+
+    private void updateRowButtons() {
+        boolean selected = AppointmentsTable.getSelectedRow() >= 0;
+        Check_in_btn.setVisible(selected);
+        Reschedule_btn.setVisible(selected);
+        Cancel_btn.setVisible(selected);
+        NoShow_btn.setVisible(selected);
     }
 
     private static final String ALL_DOCTORS = "All Doctors";

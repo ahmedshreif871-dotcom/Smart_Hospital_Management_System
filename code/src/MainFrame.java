@@ -4,16 +4,23 @@ import java.awt.*;
 import java.io.IOException;
 
 import appointment.gui.AppointmentPanel;
+import appointment.gui.QueuePanel;
 import billing.gui.BillingPanel;
+import consultations.*;
+import consultations.gui.ConsultationPanel;
 import dashboard.DashboardPanel;
 import dashboard.DashboardService;
 import doctors.gui.DoctorsPanel;
-import patients.gui.PatientPanel;
-import pharmacy.Medicine;
-import pharmacy.files.MedicineHandle;
-import pharmacy.gui.PharmacyStorage;
-import appointment.gui.QueuePanel;
 import hospital.AppointmentLinks;
+import hospital.HospitalData;
+import patients.gui.PatientPanel;
+import pharmacy.DispensingService;
+import pharmacy.Medicine;
+import pharmacy.PartialPolicy;
+import pharmacy.files.MedicineHandle;
+import pharmacy.gui.DispensePanel;
+import pharmacy.gui.PharmacyStorage;
+import prescriptions.PrescriptionRepository;
 
 public class MainFrame extends JFrame {
 
@@ -24,6 +31,7 @@ public class MainFrame extends JFrame {
     public static final String QUEUE = "QUEUE";
     public static final String CONSULTATIONS = "CONSULTATIONS";
     public static final String PHARMACY = "PHARMACY";
+    public static final String DISPENSE = "DISPENSE";
     public static final String BILLING = "BILLING";
     public static final String REPORTS = "REPORTS";
 
@@ -36,11 +44,10 @@ public class MainFrame extends JFrame {
     private final PatientPanel patientPanel;
     private final DoctorsPanel doctorsPanel;
     private final QueuePanel queuePanel;
+    private final ConsultationPanel consultationPanel;
     private final PharmacyStorage pharmacypanel;
+    private final DispensePanel dispensePanel;
     private final BillingPanel billingPanel;
-
-    // private final QueuePanel queuePanel;
-    // private final BilingPanel bilingPanel;
 
     private JButton overviewBtn;
     private JButton patientsBtn;
@@ -49,6 +56,7 @@ public class MainFrame extends JFrame {
     private JButton queueBtn;
     private JButton consultationsBtn;
     private JButton pharmacyBtn;
+    private JButton dispenseBtn;
     private JButton billingBtn;
     private JButton reportsBtn;
 
@@ -58,8 +66,16 @@ public class MainFrame extends JFrame {
         doctorsPanel = new DoctorsPanel();
         queuePanel = new QueuePanel(appointmentPanel.getQueueService(), AppointmentLinks::activeDoctorIds,
                 AppointmentLinks::patientName, AppointmentLinks::doctorName);
-        pharmacypanel = new PharmacyStorage() ;
+        pharmacypanel = new PharmacyStorage();
         billingPanel = new BillingPanel();
+
+        ConsultationRepository consultationRepo = new TextConsultationRepository();
+        PrescriptionRepository prescriptionRepo = new PrescriptionRepository();
+        ConsultationService consultationService = new ConsultationService(consultationRepo, HospitalData.PATIENTS, HospitalData.DOCTORS);
+        VisitCompleter visitCompleter = new VisitCompleter(consultationRepo, prescriptionRepo, appointmentPanel.getAppointmentService());
+        consultationPanel = new ConsultationPanel(consultationService, visitCompleter, appointmentPanel.getAppointmentService());
+        dispensePanel = new DispensePanel(new DispensingService(prescriptionRepo, new PartialPolicy()));
+
         dashboardPanel = new DashboardPanel(new DashboardService(
                 appointmentPanel.getAppointmentService(),
                 appointmentPanel.getQueueService(),
@@ -88,8 +104,9 @@ public class MainFrame extends JFrame {
         contentPanel.add(doctorsPanel, DOCTORS);
         contentPanel.add(appointmentPanel, APPOINTMENTS);
         contentPanel.add(queuePanel, QUEUE);
-        contentPanel.add(buildPlaceholderPanel("Consultations", "Person 3 module"), CONSULTATIONS);
+        contentPanel.add(consultationPanel, CONSULTATIONS);
         contentPanel.add(pharmacypanel, PHARMACY);
+        contentPanel.add(dispensePanel, DISPENSE);
         contentPanel.add(billingPanel, BILLING);
         contentPanel.add(buildPlaceholderPanel("Reports", "Person 5 module"), REPORTS);
 
@@ -122,7 +139,6 @@ public class MainFrame extends JFrame {
         headerPanel.add(titleLabel);
         sidebar.add(headerPanel, BorderLayout.NORTH);
 
-       
         JPanel menu = new JPanel(new GridLayout(0, 1, 0, 6));
         menu.setOpaque(false);
 
@@ -133,6 +149,7 @@ public class MainFrame extends JFrame {
         queueBtn = createMenuButton("Patient Queue");
         consultationsBtn = createMenuButton("Consultations");
         pharmacyBtn = createMenuButton("Pharmacy");
+        dispenseBtn = createMenuButton("Dispensing");
         billingBtn = createMenuButton("Billing");
         reportsBtn = createMenuButton("Reports");
 
@@ -143,6 +160,7 @@ public class MainFrame extends JFrame {
         queueBtn.addActionListener(e -> showCard(QUEUE));
         consultationsBtn.addActionListener(e -> showCard(CONSULTATIONS));
         pharmacyBtn.addActionListener(e -> showCard(PHARMACY));
+        dispenseBtn.addActionListener(e -> showCard(DISPENSE));
         billingBtn.addActionListener(e -> showCard(BILLING));
         reportsBtn.addActionListener(e -> showCard(REPORTS));
 
@@ -153,12 +171,12 @@ public class MainFrame extends JFrame {
         menu.add(queueBtn);
         menu.add(consultationsBtn);
         menu.add(pharmacyBtn);
+        menu.add(dispenseBtn);
         menu.add(billingBtn);
         menu.add(reportsBtn);
 
         sidebar.add(menu, BorderLayout.CENTER);
 
-        
         JButton logoutBtn = new JButton("Log out");
         logoutBtn.setFont(new Font("Segoe UI", Font.BOLD, 13));
         logoutBtn.setForeground(Color.WHITE);
@@ -195,10 +213,16 @@ public class MainFrame extends JFrame {
             queuePanel.reloadDoctors();
             queuePanel.refresh();
         }
+        else if (CONSULTATIONS.equals(name)) {
+            consultationPanel.refresh();
+        }
+        else if (DISPENSE.equals(name)) {
+            dispensePanel.refresh();
+        }
         else if (BILLING.equals(name)) {
             billingPanel.refresh();
         }
-        
+
         highlightActiveButton(name);
         cardLayout.show(contentPanel, name);
     }
@@ -207,7 +231,7 @@ public class MainFrame extends JFrame {
         Color normalBg = new Color(20, 42, 68);
         Color activeBg = new Color(41, 86, 138);
 
-        JButton[] allBtns = {overviewBtn, patientsBtn, doctorsbtn, appointmentsBtn, queueBtn, consultationsBtn, pharmacyBtn, billingBtn, reportsBtn};
+        JButton[] allBtns = {overviewBtn, patientsBtn, doctorsbtn, appointmentsBtn, queueBtn, consultationsBtn, pharmacyBtn, dispenseBtn, billingBtn, reportsBtn};
         for (JButton b : allBtns) {
             b.setBackground(normalBg);
             b.setForeground(new Color(215, 225, 235));
@@ -221,6 +245,7 @@ public class MainFrame extends JFrame {
             case QUEUE -> queueBtn;
             case CONSULTATIONS -> consultationsBtn;
             case PHARMACY -> pharmacyBtn;
+            case DISPENSE -> dispenseBtn;
             case BILLING -> billingBtn;
             case REPORTS -> reportsBtn;
             default -> null;
