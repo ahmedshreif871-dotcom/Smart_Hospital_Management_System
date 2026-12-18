@@ -5,11 +5,13 @@ import billing.service.PriceCalculator.BaseTotal;
 import billing.service.PriceCalculator.FixedDiscount;
 import billing.service.PriceCalculator.PercentDiscount;
 import billing.util.Helpers;
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.Collections;
+import java.time.LocalDate; //1-7-2006
+import java.util.ArrayList; //3shan dynamic w n add w remove fe el list
+import java.util.Collections;//3shan feha(unmodified) fa m5lesh class mn bara y3del fe el list
 import java.util.List;
-
+// collection-> interface bt7ded el 3mleyat elle b3melha
+// collections-> class feh methods gahza
+//Decorator
 public class Invoice {
     private final String id;
     private final String patientId;
@@ -27,25 +29,41 @@ public class Invoice {
         this.date = date;
     }
 
-    public String getId() { return id; }
-    public String getPatientId() { return patientId; }
-    public String getPatientName() { return patientName; }
-    public LocalDate getDate() { return date; }
+    public String getId() {
+         return id; }
+
+    public String getPatientId() { 
+        return patientId; }
+
+    public String getPatientName() { 
+        return patientName; }
+
+    public LocalDate getDate() { 
+        return date; }
+
     public double getDiscountPercent() {
         return discountPercent; }
+
     public double getDiscountFixed() {
         return discountFixed; }
+
     public List<InvoiceItem> getItems() {
         return Collections.unmodifiableList(items); }
+
     public List<Payment> getPayments() {
         return Collections.unmodifiableList(payments); }
 
     public void addItem(InvoiceItem item) {
         items.add(item); }
+
     public void removeLastItem() {
-        if (!items.isEmpty()) items.remove(items.size() - 1); }
+        if (!items.isEmpty()) 
+            items.remove(items.size() - 1);
+         }
+
     public void addPayment(Payment p) {
         payments.add(p); }
+
     public void removeLastPayment() { 
         if (!payments.isEmpty())
             payments.remove(payments.size() - 1); }
@@ -55,17 +73,23 @@ public class Invoice {
         this.discountFixed = fixed;
     }
 
+    // subtotal = magmo3 kol el flos 2abl el 5asm
     public double getSubtotal() {
         double sum = 0;
-        for (InvoiceItem i : items) sum += i.getAmount();
+        for (InvoiceItem i : items)
+             sum += i.getAmount();
+
         return Helpers.roundMoney(sum);
     }
 
+    // el total = el subtotal ba3d el 5asm 
     public double getTotal() {
         return Helpers.roundMoney(totalWith(discountPercent, discountFixed));
     }
 
-    public double totalWith(double percent, double fixed) {
+    // bn7seb el total bel Decorator-> BaseTotal w ba3den bndef 3leh el 5asm
+    public double totalWith(double percent, double fixed) 
+    {
         PriceCalculator calc = new BaseTotal(getSubtotal());
         if (percent > 0)
             calc = new PercentDiscount(calc, percent);
@@ -78,6 +102,7 @@ public class Invoice {
         return Helpers.roundMoney(getSubtotal() - getTotal());
     }
 
+    // magmo3 kol elly etdafa3 le7ad delwa2ty
     public double getPaid() {
         double sum = 0;
         for (Payment p : payments)
@@ -85,10 +110,12 @@ public class Invoice {
         return Helpers.roundMoney(sum);
     }
 
+    // elle f2del = total - elly etdafa3 w mayenzelsh a2al men 0
     public double getRemaining() {
         return Math.max(0, Helpers.roundMoney(getTotal() - getPaid()));
     }
 
+    // el 7alah btt7seb men el arqam nafsaha(mesh mkhazna)fa mate3melsh out of sync
     public InvoiceStatus getStatus() {
         if (getRemaining() <= 0) 
             return InvoiceStatus.PAID;
@@ -97,6 +124,7 @@ public class Invoice {
         return InvoiceStatus.PARTIALLY_PAID;
     }
 
+    // terga3 error law el daf3a 8alat / null law kol 7aga tamam (validation 3ady msh exception)
     public String validatePayment(double amount) {
         if (getStatus() == InvoiceStatus.PAID)
             return "This invoice is already fully paid.";
@@ -108,15 +136,20 @@ public class Invoice {
         return null;
     }
     public enum InvoiceStatus { // options mo3yana msh 3ayza 7ad y8ayar feha
-        UNPAID("Unpaid"), PARTIALLY_PAID("Partially Paid"), PAID("Paid");
+        UNPAID("Unpaid"), 
+        PARTIALLY_PAID("Partially Paid"),
+         PAID("Paid");
 
         private final String label;
 
-        InvoiceStatus(String label) { this.label = label; }
+        InvoiceStatus(String label) {
+             this.label = label; }
 
-        public String getLabel() { return label; }
+        public String getLabel() {
+             return label; }
 
         @Override
-        public String toString() { return label; }
+        public String toString() {
+             return label; }
     }
 }

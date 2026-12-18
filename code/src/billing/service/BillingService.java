@@ -11,22 +11,26 @@ import billing.util.Helpers;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.Collections; // b3kes el result b reverse
 import java.util.List;
 import java.util.Locale;
 
 public class BillingService {
     private final InvoiceRepository repository;
     private final ActivityLog log;
+    // kol el bills fel memory w bn3mel save fel file ba3d kol ta3del
     private final List<Invoice> invoices;
 
     public BillingService(InvoiceRepository repository, ActivityLog log) {
         this.repository = repository;
         this.log = log;
-        this.invoices = new ArrayList<>(repository.loadAll()); //momken y7sal StorageException
+        this.invoices = new ArrayList<>(repository.loadAll()); 
     }
 
+    // bn3mel invoice gdeda feha consultation fee btrga3 null law tamam aw rasalet error
+    // (synchronized 3ashan 2 shasha mayeshta3'alosh 3ala nafs el data fe nafs el wa2t)
     public synchronized String createInvoice(String patientId, String patientName, double consultationFee) {
+        
         if (!Helpers.validString(patientId))
             return "Patient ID is required.";
         if (!Helpers.validString(patientName))
@@ -46,6 +50,7 @@ public class BillingService {
         return null;
     }
 
+    //bndfa3 (khedma/dawa) lel invoice, mamnoo3 law el invoice PAID
     public synchronized String addItem(String invoiceId, String description, int quantity, double unitPrice) {
         Invoice inv = findById(invoiceId);
         if (inv == null) 
@@ -69,6 +74,7 @@ public class BillingService {
         return null;
     }
 
+    // 5asm nesba sabta w mamno3 y5aly el total a2al men elly etdafa3 abl keda
     public synchronized String applyDiscount(String invoiceId, double percent, double fixed) {
         Invoice inv = findById(invoiceId);
         if (inv == null) 
@@ -96,22 +102,26 @@ public class BillingService {
         return null;
     }
 
+    // el daf3 el kamel aw part of it 
+    // bn2arab el mabla8 el awel b3den bn validate (el invoice + tare2t el daf3) 2abl ma nesagel
     public synchronized String pay(String invoiceId, double amount, PaymentMethod method) {
         Invoice inv = findById(invoiceId);
         if (inv == null) 
             return "Invoice not found.";
         if (method == null) 
             return "Please choose a payment method.";
+        if (Double.isFinite(amount))
+            amount = Helpers.roundMoney(amount); 
         String error = inv.validatePayment(amount);
         if (error == null) 
             error = method.validate(inv, amount);
         if (error != null)
             return error;
 
-        amount = Helpers.roundMoney(amount);
         inv.addPayment(new Payment(LocalDateTime.now(), amount, method.getName()));
         error = trySave();
         if (error != null) {
+            // law el save fa4el bn4el el daf3a 3ashan el data mateb2ash 8alat
             inv.removeLastPayment();
             return error;
         }
@@ -158,6 +168,7 @@ public class BillingService {
         return result;
     }
 
+    // eyrad yom mo3ayan (lel dashboard) = magmo3 kol el daf3at fel yom da
     public synchronized double getRevenueOn(LocalDate day) {
         double sum = 0;
         for (Invoice inv : invoices) {
@@ -194,7 +205,7 @@ public class BillingService {
         return n;
     }
 
-
+    // bnwalled raqam el invoice el gaya
     private String nextId() {
         int max = 0;
         for (Invoice inv : invoices) {
@@ -207,6 +218,7 @@ public class BillingService {
         return String.format(Locale.US, "INV-%d-%04d", LocalDate.now().getYear(), max + 1);
     }
 
+    // bn7awel n save w law fashel bnrga3 m(t)bedal ma el app y3mel crash
     private String trySave() {
         try {
             repository.saveAll(invoices);

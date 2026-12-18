@@ -183,6 +183,9 @@ public class BillingPanel extends JPanel {
 
     public void refresh() { refreshTable(service.search("")); }
 
+    /** Used by the dashboard so it reads the same BillingService (same data). */
+    public BillingService getService() { return service; }
+
     private void refreshTable(List<Invoice> invoices) {
         tableModel.setRowCount(0);
         for (Invoice inv : invoices) {

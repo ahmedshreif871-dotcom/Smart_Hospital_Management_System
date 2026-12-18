@@ -5,8 +5,7 @@ import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
-
-
+//Observer Pattern
 public class ActivityLog {
     public interface DataChangeListener {
         void dataChanged();
@@ -56,7 +55,6 @@ public class ActivityLog {
         for (DataChangeListener l : listeners) l.dataChanged();
     }
 
-    /** Newest first. */
     public synchronized List<Activity> recent(int max) {
         return new ArrayList<>(items.subList(0, Math.min(max, items.size())));
     }

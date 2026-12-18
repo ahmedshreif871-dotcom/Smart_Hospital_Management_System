@@ -3,6 +3,7 @@ package billing.service;
 import billing.model.Invoice;
 import billing.util.Helpers;
 
+// Strategy: kol tari2et daf3 laha qawa3edha (Cash / Card)
 public interface PaymentMethod {
     String getName();
 
@@ -22,7 +23,8 @@ public interface PaymentMethod {
         private static final double MINIMUM = 10;
 
         @Override
-        public String getName() { return "Card"; }
+        public String getName() {
+             return "Card"; }
 
         @Override
         public String validate(Invoice invoice, double amount) {
@@ -35,18 +37,20 @@ public interface PaymentMethod {
         }
     }
 
-    // Factory Method->each concrete factory decides which payment object to create.
+    // Factory Method->each concrete factory decides which payment object to create
     abstract class Factory {
         public abstract PaymentMethod create();
     }
 
     class CashFactory extends Factory {
         @Override
-        public PaymentMethod create() { return new CashPayment(); }
+        public PaymentMethod create() {
+             return new CashPayment(); }
     }
 
     class CardFactory extends Factory {
         @Override
-        public PaymentMethod create() { return new CardPayment(); }
+        public PaymentMethod create() {
+             return new CardPayment(); }
     }
 }

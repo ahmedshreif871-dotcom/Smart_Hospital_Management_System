@@ -57,6 +57,7 @@ public class AppointmentPanel extends javax.swing.JPanel {
     }
 
     public QueueService getQueueService() { return queueService; }
+    public AppointmentService getAppointmentService() { return appointmentService; }
     public List<String> getDoctorIds()    { return doctorIdsSupplier.get(); }
 
     // Constructor الأساسي للربط مع باقي السيستم

@@ -27,6 +27,7 @@ public class FileInvoiceRepository implements InvoiceRepository {
     }
 
     @Override
+    // bne2ra el file satr satr: I = invoice, T = band, P = daf3a
     public List<Invoice> loadAll() {
         List<Invoice> result = new ArrayList<>();
         if (!Files.exists(file)) return result;
@@ -60,6 +61,7 @@ public class FileInvoiceRepository implements InvoiceRepository {
     }
 
     @Override
+    // bnektob fe file mo2aqat (.tmp) el awel w ba3dein benbaddel beh el asli, 3ashan law 7asal error fel nos el file el asli mayetkharbesh
     public void saveAll(List<Invoice> invoices) {
         StringBuilder sb = new StringBuilder();
         for (Invoice inv : invoices) {
@@ -86,6 +88,7 @@ public class FileInvoiceRepository implements InvoiceRepository {
         }
     }
 
+    // bnshel el | w el satr el gedid men el naas 3ashan matekassarsh format el file
     private String clean(String text) {
         return text.replace('|', '/').replace('\n', ' ').replace('\r', ' ');
     }

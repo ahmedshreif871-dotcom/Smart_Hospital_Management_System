@@ -5,8 +5,12 @@ import java.io.IOException;
 
 import appointment.gui.AppointmentPanel;
 import billing.gui.BillingPanel;
+import dashboard.DashboardPanel;
+import dashboard.DashboardService;
 import doctors.gui.DoctorsPanel;
 import patients.gui.PatientPanel;
+import pharmacy.Medicine;
+import pharmacy.files.MedicineHandle;
 import pharmacy.gui.PharmacyStorage;
 import appointment.gui.QueuePanel;
 import hospital.AppointmentLinks;
@@ -27,6 +31,7 @@ public class MainFrame extends JFrame {
     private final JPanel contentPanel = new JPanel(cardLayout);
 
     // create variable here
+    private final DashboardPanel dashboardPanel;
     private final AppointmentPanel appointmentPanel;
     private final PatientPanel patientPanel;
     private final DoctorsPanel doctorsPanel;
@@ -55,6 +60,14 @@ public class MainFrame extends JFrame {
                 AppointmentLinks::patientName, AppointmentLinks::doctorName);
         pharmacypanel = new PharmacyStorage() ;
         billingPanel = new BillingPanel();
+        dashboardPanel = new DashboardPanel(new DashboardService(
+                appointmentPanel.getAppointmentService(),
+                appointmentPanel.getQueueService(),
+                billingPanel.getService(),
+                () -> {
+                    try { return MedicineHandle.loadStorage(); }
+                    catch (IOException ex) { return new java.util.ArrayList<Medicine>(); }
+                }));
 
         setTitle("Smart Hospital Management System");
         setSize(1198, 667);
@@ -70,7 +83,7 @@ public class MainFrame extends JFrame {
         contentPanel.setBackground(new Color(242, 245, 249));
         contentPanel.setBorder(new EmptyBorder(12, 12, 12, 12));
 
-        contentPanel.add(buildPlaceholderPanel("Overview Dashboard", "Hospital summary & daily statistics"), OVERVIEW);
+        contentPanel.add(dashboardPanel, OVERVIEW);
         contentPanel.add(patientPanel, PATIENTS);
         contentPanel.add(doctorsPanel, DOCTORS);
         contentPanel.add(appointmentPanel, APPOINTMENTS);
@@ -83,7 +96,7 @@ public class MainFrame extends JFrame {
         add(contentPanel, BorderLayout.CENTER);
 
         // First screen the user sees
-        showCard(APPOINTMENTS);
+        showCard(OVERVIEW);
         this.setVisible(true);
     }
 

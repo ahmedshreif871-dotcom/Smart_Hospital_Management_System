@@ -20,6 +20,7 @@ public class InvoiceItem {
     public double getUnitPrice() { 
         return unitPrice; }
 
+    // el amount = el amount * se3r el wa7da
     public double getAmount() {
         return Helpers.roundMoney(quantity * unitPrice);
     }

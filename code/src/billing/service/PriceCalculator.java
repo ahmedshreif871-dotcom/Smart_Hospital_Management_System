@@ -1,6 +1,7 @@
 package billing.service;
 
 // Decorator Pattern-> invoice total wrapped with discounts
+// Decorator 3shan adef ay no3 5asm gded mn 8er ma a8yar fe el class 
 public interface PriceCalculator {
     double calculate();
 
@@ -17,6 +18,7 @@ public interface PriceCalculator {
         }
     }
 
+    // 5asm mabla8 sabet w el result mayenzelsh a2al men 0
     class FixedDiscount implements PriceCalculator {
         private final PriceCalculator inner;
         private final double amount;
@@ -32,6 +34,7 @@ public interface PriceCalculator {
         }
     }
 
+    // 5asm nesba men el total
     class PercentDiscount implements PriceCalculator {
         private final PriceCalculator inner;
         private final double percent;
