@@ -4,6 +4,15 @@
  */
 package patients.gui;
 
+import hospital.HospitalData;
+import patients.model.Patient;
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+import java.awt.GridLayout;
+import java.time.LocalDate;
+import java.time.Period;
+import java.util.List;
+
 /**
  *
  * @author ahmed
@@ -15,6 +24,7 @@ public class PatientPanel extends javax.swing.JPanel {
      */
     public PatientPanel() {
         initComponents();
+        refreshPatients(false);
     }
 
     /**
@@ -269,34 +279,114 @@ public class PatientPanel extends javax.swing.JPanel {
         );
     }// </editor-fold>                        
 
-    private void details_btnActionPerformed(java.awt.event.ActionEvent evt) {                                            
-        // TODO add your handling code here:
-    }                                           
+    private void details_btnActionPerformed(java.awt.event.ActionEvent evt) {
+        Patient patient = selectedPatient();
+        if (patient == null) return;
+        JOptionPane.showMessageDialog(this,
+                "Patient ID: " + patient.getId() +
+                "\nName: " + patient.getName() +
+                "\nPhone: " + patient.getPhone() +
+                "\nAddress: " + patient.getAddress() +
+                "\nDate of birth: " + patient.getDateOfBirth() +
+                "\nEmergency contact: " + patient.getEmergencyContact() +
+                "\nStatus: " + (patient.isActive() ? "Active" : "Inactive"),
+                "Patient Details", JOptionPane.INFORMATION_MESSAGE);
+    }
 
-    private void deactive_btnActionPerformed(java.awt.event.ActionEvent evt) {                                             
-        // TODO add your handling code here:
-    }                                            
+    private void deactive_btnActionPerformed(java.awt.event.ActionEvent evt) {
+        Patient patient = selectedPatient();
+        if (patient == null || !patient.isActive()) return;
+        int answer = JOptionPane.showConfirmDialog(this,
+                "Deactivate " + patient.getName() + "? The patient record will be retained.",
+                "Confirm Deactivation", JOptionPane.YES_NO_OPTION);
+        if (answer == JOptionPane.YES_OPTION) {
+            try {
+                HospitalData.PATIENTS.deactivate(patient.getId());
+                refreshPatients(false);
+            } catch (RuntimeException ex) { showError(ex); }
+        }
+    }
 
-    private void search_btnActionPerformed(java.awt.event.ActionEvent evt) {                                           
-        // TODO add your handling code here:
-    }                                          
+    private void search_btnActionPerformed(java.awt.event.ActionEvent evt) {
+        refreshPatients(true);
+    }
 
-    private void AddPatient_btnActionPerformed(java.awt.event.ActionEvent evt) {                                               
-        // TODO add your handling code here:
-    }                                              
+    private void AddPatient_btnActionPerformed(java.awt.event.ActionEvent evt) {
+        showPatientForm(null);
+    }
 
-    private void edit_btnActionPerformed(java.awt.event.ActionEvent evt) {                                         
-        // TODO add your handling code here:
-    }                                        
+    private void edit_btnActionPerformed(java.awt.event.ActionEvent evt) {
+        Patient patient = selectedPatient();
+        if (patient != null) showPatientForm(patient);
+    }
 
-    private void showAll_btnActionPerformed(java.awt.event.ActionEvent evt) {                                            
-        // TODO add your handling code here:
-    }                                           
+    private void showAll_btnActionPerformed(java.awt.event.ActionEvent evt) {
+        search_field.setText("");
+        status_comboBox.setSelectedItem("All");
+        refreshPatients(false);
+    }
 
-    private void search_fieldActionPerformed(java.awt.event.ActionEvent evt) {                                             
-        // TODO add your handling code here:
-    }                                            
+    private void search_fieldActionPerformed(java.awt.event.ActionEvent evt) {
+        refreshPatients(true);
+    }
 
+    private Patient selectedPatient() {
+        int row = jTable1.getSelectedRow();
+        if (row < 0) {
+            JOptionPane.showMessageDialog(this, "Please select a patient first.");
+            return null;
+        }
+        String id = String.valueOf(jTable1.getValueAt(row, 0));
+        return HospitalData.PATIENTS.find(id).orElse(null);
+    }
+
+    private void refreshPatients(boolean search) {
+        try {
+            List<Patient> patients = search
+                    ? HospitalData.PATIENTS.search(String.valueOf(search_options_comboBox.getSelectedItem()).equalsIgnoreCase("phone") ? "Phone" : String.valueOf(search_options_comboBox.getSelectedItem()), search_field.getText().trim())
+                    : HospitalData.PATIENTS.getAll();
+            DefaultTableModel model = (DefaultTableModel) jTable1.getModel();
+            model.setRowCount(0);
+            String selectedStatus = String.valueOf(status_comboBox.getSelectedItem());
+            for (Patient patient : patients) {
+                if (selectedStatus.equalsIgnoreCase("Active") && !patient.isActive()) continue;
+                if (selectedStatus.toLowerCase().startsWith("in") && patient.isActive()) continue;
+                int age = Period.between(patient.getDateOfBirth(), LocalDate.now()).getYears();
+                model.addRow(new Object[]{patient.getId(), patient.getName(), patient.getPhone(), age, "-", patient.isActive() ? "Active" : "Inactive"});
+            }
+        } catch (RuntimeException ex) { showError(ex); }
+    }
+
+    private void showPatientForm(Patient oldPatient) {
+        JTextField name = new JTextField(oldPatient == null ? "" : oldPatient.getName());
+        JTextField phone = new JTextField(oldPatient == null ? "" : oldPatient.getPhone());
+        JTextField address = new JTextField(oldPatient == null ? "" : oldPatient.getAddress());
+        JTextField dob = new JTextField(oldPatient == null ? "YYYY-MM-DD" : oldPatient.getDateOfBirth().toString());
+        JTextField emergency = new JTextField(oldPatient == null ? "" : oldPatient.getEmergencyContact());
+        JPanel form = new JPanel(new GridLayout(0, 2, 8, 8));
+        form.add(new JLabel("Full name")); form.add(name);
+        form.add(new JLabel("Phone")); form.add(phone);
+        form.add(new JLabel("Address")); form.add(address);
+        form.add(new JLabel("Date of birth (YYYY-MM-DD)")); form.add(dob);
+        form.add(new JLabel("Emergency contact")); form.add(emergency);
+        int result = JOptionPane.showConfirmDialog(this, form,
+                oldPatient == null ? "Add Patient" : "Edit Patient", JOptionPane.OK_CANCEL_OPTION);
+        if (result != JOptionPane.OK_OPTION) return;
+        try {
+            LocalDate birthDate = LocalDate.parse(dob.getText().trim());
+            if (oldPatient == null) {
+                Patient added = HospitalData.PATIENTS.add(name.getText(), phone.getText(), address.getText(), birthDate, emergency.getText());
+                JOptionPane.showMessageDialog(this, "Patient registered. ID: " + added.getId());
+            } else {
+                HospitalData.PATIENTS.edit(oldPatient.getId(), name.getText(), phone.getText(), address.getText(), birthDate, emergency.getText());
+            }
+            refreshPatients(false);
+        } catch (Exception ex) { showError(ex); }
+    }
+
+    private void showError(Exception ex) {
+        JOptionPane.showMessageDialog(this, ex.getMessage(), "Operation failed", JOptionPane.ERROR_MESSAGE);
+    }
 
     // Variables declaration - do not modify                     
     private javax.swing.JButton AddPatient_btn;

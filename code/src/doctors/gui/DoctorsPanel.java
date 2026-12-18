@@ -4,6 +4,14 @@
  */
 package doctors.gui;
 
+import hospital.HospitalData;
+import doctors.model.Doctor;
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+import java.awt.GridLayout;
+import java.time.LocalTime;
+import java.util.List;
+
 /**
  *
  * @author ahmed
@@ -15,6 +23,8 @@ public class DoctorsPanel extends javax.swing.JPanel {
      */
     public DoctorsPanel() {
         initComponents();
+        loadDepartmentChoices();
+        refreshDoctors(false);
     }
 
     /**
@@ -288,46 +298,98 @@ public class DoctorsPanel extends javax.swing.JPanel {
         );
     }// </editor-fold>                        
 
-    private void deactive_btnActionPerformed(java.awt.event.ActionEvent evt) {                                             
-        // TODO add your handling code here:
-    }                                            
+    private void deactive_btnActionPerformed(java.awt.event.ActionEvent evt) {
+        Doctor doctor = selectedDoctor();
+        if (doctor == null || !doctor.isActive()) return;
+        int answer = JOptionPane.showConfirmDialog(this,
+                "Deactivate " + doctor.getName() + "?", "Confirm Deactivation", JOptionPane.YES_NO_OPTION);
+        if (answer == JOptionPane.YES_OPTION) {
+            try { HospitalData.DOCTORS.deactivate(doctor.getId()); refreshDoctors(false); }
+            catch (RuntimeException ex) { showError(ex); }
+        }
+    }
 
-    private void search_btnActionPerformed(java.awt.event.ActionEvent evt) {                                           
-        // TODO add your handling code here:
-    }                                          
+    private void search_btnActionPerformed(java.awt.event.ActionEvent evt) { refreshDoctors(true); }
+    private void AddDoctor_btnActionPerformed(java.awt.event.ActionEvent evt) { showDoctorForm(null); }
+    private void edit_btnActionPerformed(java.awt.event.ActionEvent evt) {
+        Doctor doctor = selectedDoctor(); if (doctor != null) showDoctorForm(doctor);
+    }
+    private void showAll_btnActionPerformed(java.awt.event.ActionEvent evt) {
+        search_field.setText(""); status_comboBox.setSelectedItem("All"); Department_comboBox.setSelectedItem("All Departments"); refreshDoctors(false);
+    }
+    private void search_fieldActionPerformed(java.awt.event.ActionEvent evt) { refreshDoctors(true); }
+    private void search_options_comboBoxActionPerformed(java.awt.event.ActionEvent evt) { }
+    private void addDepartment_btnActionPerformed(java.awt.event.ActionEvent evt) {
+        String name = JOptionPane.showInputDialog(this, "Department name:", "Add Department", JOptionPane.PLAIN_MESSAGE);
+        if (name == null) return;
+        try { HospitalData.DOCTORS.addDepartment(name); loadDepartmentChoices(); refreshDoctors(false); }
+        catch (RuntimeException ex) { showError(ex); }
+    }
+    private void Department_comboBoxActionPerformed(java.awt.event.ActionEvent evt) { refreshDoctors(false); }
+    private void status_comboBoxActionPerformed(java.awt.event.ActionEvent evt) { refreshDoctors(false); }
 
-    private void AddDoctor_btnActionPerformed(java.awt.event.ActionEvent evt) {                                              
-        // TODO add your handling code here:
-    }                                             
+    private Doctor selectedDoctor() {
+        int row = jTable1.getSelectedRow();
+        if (row < 0) { JOptionPane.showMessageDialog(this, "Please select a doctor first."); return null; }
+        return HospitalData.DOCTORS.find(String.valueOf(jTable1.getValueAt(row, 0))).orElse(null);
+    }
 
-    private void edit_btnActionPerformed(java.awt.event.ActionEvent evt) {                                         
-        // TODO add your handling code here:
-    }                                        
+    private void loadDepartmentChoices() {
+        Department_comboBox.removeAllItems();
+        Department_comboBox.addItem("All Departments");
+        for (String department : HospitalData.DOCTORS.getDepartments()) Department_comboBox.addItem(department);
+    }
 
-    private void showAll_btnActionPerformed(java.awt.event.ActionEvent evt) {                                            
-        // TODO add your handling code here:
-    }                                           
+    private void refreshDoctors(boolean search) {
+        try {
+            String field = String.valueOf(search_options_comboBox.getSelectedItem());
+            if (field.equalsIgnoreCase("phone")) field = "Phone";
+            List<Doctor> doctors = search ? HospitalData.DOCTORS.search(field, search_field.getText().trim()) : HospitalData.DOCTORS.getAll();
+            DefaultTableModel model = (DefaultTableModel) jTable1.getModel();
+            model.setRowCount(0);
+            String chosenStatus = String.valueOf(status_comboBox.getSelectedItem());
+            String chosenDepartment = String.valueOf(Department_comboBox.getSelectedItem());
+            for (Doctor doctor : doctors) {
+                if (chosenStatus.equalsIgnoreCase("Active") && !doctor.isActive()) continue;
+                if (chosenStatus.toLowerCase().startsWith("in") && doctor.isActive()) continue;
+                if (chosenDepartment != null && !chosenDepartment.equals("All Departments") && !chosenDepartment.equals(doctor.getDepartment())) continue;
+                model.addRow(new Object[]{doctor.getId(), doctor.getName(), doctor.getPhone(), doctor.getDepartment(), doctor.isActive() ? "Active" : "Inactive"});
+            }
+        } catch (RuntimeException ex) { showError(ex); }
+    }
 
-    private void search_fieldActionPerformed(java.awt.event.ActionEvent evt) {                                             
-        // TODO add your handling code here:
-    }                                            
+    private void showDoctorForm(Doctor oldDoctor) {
+        JTextField name = field(oldDoctor == null ? "" : oldDoctor.getName());
+        JTextField phone = field(oldDoctor == null ? "" : oldDoctor.getPhone());
+        JComboBox<String> department = new JComboBox<>(HospitalData.DOCTORS.getDepartments().toArray(new String[0]));
+        if (oldDoctor != null) department.setSelectedItem(oldDoctor.getDepartment());
+        JTextField specialty = field(oldDoctor == null ? "" : oldDoctor.getSpecialty());
+        JTextField days = field(oldDoctor == null ? "Saturday,Monday" : oldDoctor.getWorkingDays());
+        JTextField start = field(oldDoctor == null ? "09:00" : oldDoctor.getStart().toString());
+        JTextField end = field(oldDoctor == null ? "15:00" : oldDoctor.getEnd().toString());
+        JTextField duration = field(oldDoctor == null ? "30" : String.valueOf(oldDoctor.getDuration()));
+        JTextField fee = field(oldDoctor == null ? "300" : String.valueOf(oldDoctor.getFee()));
+        JPanel form = new JPanel(new GridLayout(0, 2, 7, 7));
+        addField(form, "Full name", name); addField(form, "Phone", phone); addField(form, "Department", department);
+        addField(form, "Specialty", specialty); addField(form, "Working days (comma separated)", days);
+        addField(form, "Start time (HH:mm)", start); addField(form, "End time (HH:mm)", end);
+        addField(form, "Appointment duration (minutes)", duration); addField(form, "Consultation fee (EGP)", fee);
+        int result = JOptionPane.showConfirmDialog(this, form, oldDoctor == null ? "Add Doctor" : "Edit Doctor", JOptionPane.OK_CANCEL_OPTION);
+        if (result != JOptionPane.OK_OPTION) return;
+        try {
+            if (oldDoctor == null) {
+                Doctor added = HospitalData.DOCTORS.add(name.getText(), phone.getText(), String.valueOf(department.getSelectedItem()), specialty.getText(), days.getText(), start.getText(), end.getText(), duration.getText(), fee.getText());
+                JOptionPane.showMessageDialog(this, "Doctor added. ID: " + added.getId());
+            } else {
+                HospitalData.DOCTORS.edit(oldDoctor.getId(), name.getText(), phone.getText(), String.valueOf(department.getSelectedItem()), specialty.getText(), days.getText(), start.getText(), end.getText(), duration.getText(), fee.getText());
+            }
+            refreshDoctors(false);
+        } catch (Exception ex) { showError(ex); }
+    }
 
-    private void search_options_comboBoxActionPerformed(java.awt.event.ActionEvent evt) {                                                        
-        // TODO add your handling code here:
-    }                                                       
-
-    private void addDepartment_btnActionPerformed(java.awt.event.ActionEvent evt) {                                                  
-        // TODO add your handling code here:
-    }                                                 
-
-    private void Department_comboBoxActionPerformed(java.awt.event.ActionEvent evt) {                                                    
-        // TODO add your handling code here:
-    }                                                   
-
-    private void status_comboBoxActionPerformed(java.awt.event.ActionEvent evt) {                                                
-        // TODO add your handling code here:
-    }                                               
-
+    private JTextField field(String value) { return new JTextField(value, 18); }
+    private void addField(JPanel panel, String label, java.awt.Component component) { panel.add(new JLabel(label)); panel.add(component); }
+    private void showError(Exception ex) { JOptionPane.showMessageDialog(this, ex.getMessage(), "Operation failed", JOptionPane.ERROR_MESSAGE); }
 
     // Variables declaration - do not modify                     
     private javax.swing.JButton AddDoctor_btn;

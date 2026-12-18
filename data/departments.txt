@@ -1,0 +1,7 @@
+Cardiology
+Pediatrics
+Dermatology
+Neurology
+Orthopedics
+General Medicine
+Dentistry
