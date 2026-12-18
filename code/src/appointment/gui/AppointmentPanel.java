@@ -8,6 +8,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import javax.swing.JComboBox;
 import javax.swing.JOptionPane;
 import javax.swing.JTextField;
@@ -20,6 +21,7 @@ import appointment.repository.AppointmentRepository;
 import appointment.repository.InMemoryAppointmentRepository;
 import appointment.service.AppointmentService;
 import appointment.service.QueueService;
+import hospital.AppointmentLinks;
 
 /**
  * @author ahmed
@@ -28,57 +30,45 @@ public class AppointmentPanel extends javax.swing.JPanel {
 
     private final AppointmentService appointmentService;
     private final QueueService queueService;
-    private final List<String> doctorIds;
+    private final Supplier<List<String>> doctorIdsSupplier;
     private final Function<String, String> patientNameResolver;
     private final Function<String, String> doctorNameResolver;
 
     private String viewMode = "DAY"; // DAY, WEEK, MONTH
     private final LocalDate baseDate = LocalDate.now();
 
-    // Constructor افتراضي للتجربة المباشرة بدون باقي الموديولات
+    // Default constructor: wired to the real Patients and Doctors data (HospitalData)
     public AppointmentPanel() {
-        this(createDefaultRepo());
+        this(new InMemoryAppointmentRepository());
     }
 
     private AppointmentPanel(AppointmentRepository sharedRepo) {
         this(
             new AppointmentService(
                 sharedRepo,
-                patientId -> !patientId.isBlank(),
-                new AppointmentService.DoctorLookup() {
-                    @Override public boolean existsAndActive(String doctorId) { return true; }
-                    @Override public LocalTime getWorkStart(String doctorId) { return LocalTime.of(8, 0); }
-                    @Override public LocalTime getWorkEnd(String doctorId) { return LocalTime.of(17, 0); }
-                }
+                AppointmentLinks.patientLookup(),
+                AppointmentLinks.doctorLookup()
             ),
             new QueueService(sharedRepo),
-            List.of("D-101", "D-102", "D-103"),
-            id -> id,
-            id -> id
+            AppointmentLinks::activeDoctorIds,
+            AppointmentLinks::patientName,
+            AppointmentLinks::doctorName
         );
     }
 
     public QueueService getQueueService() { return queueService; }
-    public List<String> getDoctorIds()    { return doctorIds; }
-
-    private static AppointmentRepository createDefaultRepo() {
-        InMemoryAppointmentRepository repo = new InMemoryAppointmentRepository();
-        LocalDate today = LocalDate.now();
-        repo.save(new Appointment("APT-1001", "P-101", "D-101", new TimeSlot(today, LocalTime.of(9, 0), LocalTime.of(9, 30))));
-        repo.save(new Appointment("APT-1002", "P-102", "D-102", new TimeSlot(today, LocalTime.of(10, 0), LocalTime.of(10, 30))));
-        return repo;
-    }
+    public List<String> getDoctorIds()    { return doctorIdsSupplier.get(); }
 
     // Constructor الأساسي للربط مع باقي السيستم
     public AppointmentPanel(
             AppointmentService appointmentService,
             QueueService queueService,
-            List<String> doctorIds,
+            Supplier<List<String>> doctorIdsSupplier,
             Function<String, String> patientNameResolver,
             Function<String, String> doctorNameResolver) {
         this.appointmentService = appointmentService;
         this.queueService = queueService;
-        this.doctorIds = doctorIds;
+        this.doctorIdsSupplier = doctorIdsSupplier;
         this.patientNameResolver = patientNameResolver != null ? patientNameResolver : id -> id;
         this.doctorNameResolver = doctorNameResolver != null ? doctorNameResolver : id -> id;
 
@@ -91,18 +81,54 @@ public class AppointmentPanel extends javax.swing.JPanel {
         DateTimeFormatter headerFormatter = DateTimeFormatter.ofPattern("EEEE, dd MMMM yyyy");
         jTextField1.setText(baseDate.format(headerFormatter));
 
-        Doctors_combobox.removeAllItems();
-        Doctors_combobox.addItem("All Doctors");
-        if (doctorIds != null) {
-            for (String docId : doctorIds) {
-                Doctors_combobox.addItem(docId);
-            }
-        }
-        Doctors_combobox.addActionListener(e -> refreshTable());
+        reloadDoctors();
+        Doctors_combobox.addActionListener(e -> { if (!reloadingDoctors) refreshTable(); });
 
         AppointmentsTable.setDefaultEditor(Object.class, null);
         setViewMode("DAY");
 
+    }
+
+    private static final String ALL_DOCTORS = "All Doctors";
+    private boolean reloadingDoctors = false;
+
+    /** Label shown in the combo boxes: "D-0001 - Name". */
+    private String doctorLabel(String doctorId) {
+        String name = doctorNameResolver.apply(doctorId);
+        return (name == null || name.equals(doctorId)) ? doctorId : doctorId + " - " + name;
+    }
+
+    /** Extracts the doctor id back from a combo label. */
+    private static String doctorIdOf(Object label) {
+        if (label == null) return null;
+        String text = label.toString();
+        int i = text.indexOf(" - ");
+        return i < 0 ? text : text.substring(0, i);
+    }
+
+    /** Re-reads the active doctors so doctors added/edited in the Doctors screen appear here. */
+    public void reloadDoctors() {
+        Object previous = Doctors_combobox.getSelectedItem();
+        String previousId = ALL_DOCTORS.equals(previous) ? null : doctorIdOf(previous);
+        reloadingDoctors = true;
+        try {
+            Doctors_combobox.removeAllItems();
+            Doctors_combobox.addItem(ALL_DOCTORS);
+            for (String docId : doctorIdsSupplier.get()) {
+                Doctors_combobox.addItem(doctorLabel(docId));
+            }
+            Doctors_combobox.setSelectedIndex(0);
+            if (previousId != null) {
+                for (int i = 1; i < Doctors_combobox.getItemCount(); i++) {
+                    if (previousId.equals(doctorIdOf(Doctors_combobox.getItemAt(i)))) {
+                        Doctors_combobox.setSelectedIndex(i);
+                        break;
+                    }
+                }
+            }
+        } finally {
+            reloadingDoctors = false;
+        }
     }
 
     private void setViewMode(String mode) {
@@ -130,7 +156,7 @@ public class AppointmentPanel extends javax.swing.JPanel {
         model.setRowCount(0);
 
         Object selectedObj = Doctors_combobox.getSelectedItem();
-        String selectedDoctor = selectedObj != null ? selectedObj.toString() : "All Doctors";
+        String selectedDoctor = (selectedObj == null || ALL_DOCTORS.equals(selectedObj)) ? ALL_DOCTORS : doctorIdOf(selectedObj);
 
         LocalDate startRange = baseDate;
         LocalDate endRange = baseDate;
@@ -149,7 +175,7 @@ public class AppointmentPanel extends javax.swing.JPanel {
             if (appDate.isBefore(startRange) || appDate.isAfter(endRange)) {
                 continue;
             }
-            if (!selectedDoctor.equals("All Doctors") && !app.getDoctorId().equals(selectedDoctor)) {
+            if (!selectedDoctor.equals(ALL_DOCTORS) && !app.getDoctorId().equals(selectedDoctor)) {
                 continue;
             }
 
@@ -432,13 +458,22 @@ public class AppointmentPanel extends javax.swing.JPanel {
 
     private void Book_btnActionPerformed(java.awt.event.ActionEvent evt) {                                         
         JTextField patientField = new JTextField();
-        JComboBox<String> doctorBox = new JComboBox<>(doctorIds.toArray(new String[0]));
+        List<String> activeDoctors = doctorIdsSupplier.get();
+        if (activeDoctors.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "There are no active doctors. Add a doctor in the Doctors screen first.",
+                    "Book Appointment", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        JComboBox<String> doctorBox = new JComboBox<>();
+        for (String docId : activeDoctors) doctorBox.addItem(doctorLabel(docId));
         if (Doctors_combobox.getSelectedIndex() > 0) {
             doctorBox.setSelectedItem(Doctors_combobox.getSelectedItem());
         }
         JTextField dateField = new JTextField(baseDate.toString());
         JTextField startField = new JTextField("11:00");
-        JTextField durationField = new JTextField("30");
+        JTextField durationField = new JTextField(String.valueOf(AppointmentLinks.doctorDuration(doctorIdOf(doctorBox.getSelectedItem()))));
+        doctorBox.addActionListener(ev ->
+                durationField.setText(String.valueOf(AppointmentLinks.doctorDuration(doctorIdOf(doctorBox.getSelectedItem())))));
 
         Object[] form = {
             "Patient ID:", patientField,
@@ -452,7 +487,7 @@ public class AppointmentPanel extends javax.swing.JPanel {
         if (choice == JOptionPane.OK_OPTION) {
             try {
                 String patientId = patientField.getText().trim();
-                String doctorId = (String) doctorBox.getSelectedItem();
+                String doctorId = doctorIdOf(doctorBox.getSelectedItem());
                 LocalDate date = LocalDate.parse(dateField.getText().trim());
                 LocalTime start = LocalTime.parse(startField.getText().trim());
                 int duration = Integer.parseInt(durationField.getText().trim());

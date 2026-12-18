@@ -3,6 +3,7 @@ package appointment.service;
 import appointment.model.*;
 import appointment.repository.AppointmentRepository;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.*;
@@ -17,6 +18,8 @@ public class AppointmentService {
         boolean existsAndActive(String doctorId);
         LocalTime getWorkStart(String doctorId);
         LocalTime getWorkEnd(String doctorId);
+        /** Whether the doctor works on this day of the week. Default: every day. */
+        default boolean worksOn(String doctorId, DayOfWeek day) { return true; }
     }
 
     private final AppointmentRepository repo;
@@ -33,6 +36,7 @@ public class AppointmentService {
         if (!patients.exists(patientId)) return "Patient not found.";
         if (!doctors.existsAndActive(doctorId)) return "Doctor not found or inactive.";
         if (!slot.start().isBefore(slot.end())) return "Invalid time slot.";
+        if (!doctors.worksOn(doctorId, slot.date().getDayOfWeek())) return "Doctor does not work on " + slot.date().getDayOfWeek() + ".";
         if (!isWithinWorkingHours(doctorId, slot)) return "Outside doctor's working hours.";
         if (hasOverlap(doctorId, slot, null)) return "Doctor is busy in this time slot.";
 
@@ -47,6 +51,8 @@ public class AppointmentService {
 
         Appointment a = opt.get();
         if (a.getStatus() != AppointmentStatus.BOOKED) return "Only BOOKED appointments can be rescheduled.";
+        if (!newSlot.start().isBefore(newSlot.end())) return "Invalid time slot.";
+        if (!doctors.worksOn(a.getDoctorId(), newSlot.date().getDayOfWeek())) return "Doctor does not work on " + newSlot.date().getDayOfWeek() + ".";
         if (!isWithinWorkingHours(a.getDoctorId(), newSlot)) return "Outside doctor's working hours.";
         if (hasOverlap(a.getDoctorId(), newSlot, a.getId())) return "Doctor is busy in the new slot.";
 
@@ -66,6 +72,7 @@ public class AppointmentService {
     public List<TimeSlot> getAvailableSlots(String doctorId, LocalDate date, int minutes) {
         List<TimeSlot> list = new ArrayList<>();
         if (!doctors.existsAndActive(doctorId)) return list;
+        if (!doctors.worksOn(doctorId, date.getDayOfWeek())) return list;
 
         LocalTime cur = doctors.getWorkStart(doctorId);
         LocalTime end = doctors.getWorkEnd(doctorId);

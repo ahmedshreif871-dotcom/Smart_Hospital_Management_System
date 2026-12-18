@@ -9,6 +9,7 @@ import doctors.gui.DoctorsPanel;
 import patients.gui.PatientPanel;
 import pharmacy.gui.PharmacyStorage;
 import appointment.gui.QueuePanel;
+import hospital.AppointmentLinks;
 
 public class MainFrame extends JFrame {
 
@@ -50,7 +51,8 @@ public class MainFrame extends JFrame {
         appointmentPanel = new AppointmentPanel();
         patientPanel = new PatientPanel();
         doctorsPanel = new DoctorsPanel();
-        queuePanel = new QueuePanel(appointmentPanel.getQueueService(),appointmentPanel.getDoctorIds(), id -> id, id -> id);
+        queuePanel = new QueuePanel(appointmentPanel.getQueueService(), AppointmentLinks::activeDoctorIds,
+                AppointmentLinks::patientName, AppointmentLinks::doctorName);
         pharmacypanel = new PharmacyStorage() ;
         billingPanel = new BillingPanel();
 
@@ -173,9 +175,11 @@ public class MainFrame extends JFrame {
 
     public void showCard(String name) {
         if (APPOINTMENTS.equals(name)) {
+            appointmentPanel.reloadDoctors();
             appointmentPanel.refreshTable();
         }
         else if (QUEUE.equals(name)) {
+            queuePanel.reloadDoctors();
             queuePanel.refresh();
         }
         else if (BILLING.equals(name)) {

@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.JOptionPane;
 import javax.swing.ListSelectionModel;
@@ -27,6 +28,8 @@ public class QueuePanel extends javax.swing.JPanel {
     private static final String ALL_DOCTORS = "All Doctors";
 
     private final QueueService queueService;
+    private final Supplier<List<String>> doctorIdsSupplier;
+    private boolean reloadingDoctors = false;
     private final Function<String, String> patientNameResolver;
     private final Function<String, String> doctorNameResolver;
 
@@ -35,25 +38,21 @@ public class QueuePanel extends javax.swing.JPanel {
      * used by AppointmentPanel, so a check-in there shows up here.
      */
     public QueuePanel(QueueService queueService,
-                      List<String> doctorIds,
+                      Supplier<List<String>> doctorIdsSupplier,
                       Function<String, String> patientNameResolver,
                       Function<String, String> doctorNameResolver) {
         this.queueService = queueService;
+        this.doctorIdsSupplier = doctorIdsSupplier;
         this.patientNameResolver = patientNameResolver != null ? patientNameResolver : id -> id;
         this.doctorNameResolver = doctorNameResolver != null ? doctorNameResolver : id -> id;
 
         initComponents();
-        setupPanelLogic(doctorIds);
+        setupPanelLogic();
     }
 
-    private void setupPanelLogic(List<String> doctorIds) {
-        List<String> items = new ArrayList<>();
-        items.add(ALL_DOCTORS);
-        if (doctorIds != null) {
-            items.addAll(doctorIds);
-        }
-        doctors_comboBox.setModel(new DefaultComboBoxModel<>(items.toArray(new String[0])));
-        doctors_comboBox.addActionListener(e -> refresh());
+    private void setupPanelLogic() {
+        doctors_comboBox.addActionListener(e -> { if (!reloadingDoctors) refresh(); });
+        reloadDoctors();
 
         queuetable.setDefaultEditor(Object.class, null);   // read-only table
         queuetable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
@@ -393,6 +392,39 @@ public class QueuePanel extends javax.swing.JPanel {
     }//GEN-LAST:event_NoResponse_btnActionPerformed
 
 
+    private String doctorLabel(String doctorId) {
+        String name = doctorNameResolver.apply(doctorId);
+        return (name == null || name.equals(doctorId)) ? doctorId : doctorId + " - " + name;
+    }
+
+    private static String doctorIdOf(Object label) {
+        String text = label.toString();
+        int i = text.indexOf(" - ");
+        return i < 0 ? text : text.substring(0, i);
+    }
+
+    /** Re-reads the active doctors so doctors added in the Doctors screen appear here. */
+    public void reloadDoctors() {
+        Object previous = doctors_comboBox.getSelectedItem();
+        String previousId = (previous == null || ALL_DOCTORS.equals(previous)) ? null : doctorIdOf(previous);
+        List<String> items = new ArrayList<>();
+        items.add(ALL_DOCTORS);
+        List<String> ids = doctorIdsSupplier != null ? doctorIdsSupplier.get() : List.of();
+        String selected = ALL_DOCTORS;
+        for (String id : ids) {
+            String label = doctorLabel(id);
+            items.add(label);
+            if (id.equals(previousId)) selected = label;
+        }
+        reloadingDoctors = true;
+        try {
+            doctors_comboBox.setModel(new DefaultComboBoxModel<>(items.toArray(new String[0])));
+            doctors_comboBox.setSelectedItem(selected);
+        } finally {
+            reloadingDoctors = false;
+        }
+    }
+
     /** Reloads the table and the four number cards from the QueueService. */
     public void refresh() {
         String doctorId = selectedDoctorId();   // null means all doctors
@@ -436,7 +468,7 @@ public class QueuePanel extends javax.swing.JPanel {
     private String selectedDoctorId() {
         Object item = doctors_comboBox.getSelectedItem();
         if (item == null || ALL_DOCTORS.equals(item)) return null;
-        return item.toString();
+        return doctorIdOf(item);
     }
 
     /** Returns the token of the selected row, or null (with a message) if nothing is selected. */
