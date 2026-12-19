@@ -18,7 +18,8 @@ import appointment.model.Appointment;
 import appointment.model.QueueEntry.Priority;
 import appointment.model.TimeSlot;
 import appointment.repository.AppointmentRepository;
-import appointment.repository.InMemoryAppointmentRepository;
+import appointment.repository.FileAppointmentRepository;
+import appointment.repository.FileQueueRepository;
 import appointment.service.AppointmentService;
 import appointment.service.QueueService;
 import hospital.AppointmentLinks;
@@ -40,7 +41,7 @@ public class AppointmentPanel extends javax.swing.JPanel {
 
     // Default constructor: wired to the real Patients and Doctors data (HospitalData)
     public AppointmentPanel() {
-        this(new InMemoryAppointmentRepository());
+        this(new FileAppointmentRepository());
     }
 
     private AppointmentPanel(AppointmentRepository sharedRepo) {
@@ -50,7 +51,7 @@ public class AppointmentPanel extends javax.swing.JPanel {
                 AppointmentLinks.patientLookup(),
                 AppointmentLinks.doctorLookup()
             ),
-            new QueueService(sharedRepo),
+            new QueueService(sharedRepo, new FileQueueRepository()),
             AppointmentLinks::activeDoctorIds,
             AppointmentLinks::activePatientIds,
             AppointmentLinks::patientName,

@@ -8,11 +8,16 @@ public class Appointment {
     private AppointmentStatus status;
 
     public Appointment(String id, String patientId, String doctorId, TimeSlot slot) {
+        this(id, patientId, doctorId, slot, AppointmentStatus.BOOKED);
+    }
+
+    /** Used when loading a saved appointment from the file (keeps its saved status). */
+    public Appointment(String id, String patientId, String doctorId, TimeSlot slot, AppointmentStatus status) {
         this.id = id;
         this.patientId = patientId;
         this.doctorId = doctorId;
         this.slot = slot;
-        this.status = AppointmentStatus.BOOKED;
+        this.status = status;
     }
 
     public boolean changeStatus(AppointmentStatus next) {

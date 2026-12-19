@@ -41,8 +41,7 @@ public class AppointmentService {
         if (hasOverlap(doctorId, slot, null)) return "Doctor is busy in this time slot.";
 
         String id = "APT-" + UUID.randomUUID().toString().substring(0, 5).toUpperCase();
-        repo.save(new Appointment(id, patientId, doctorId, slot));
-        return "OK";
+        return save(new Appointment(id, patientId, doctorId, slot));
     }
 
     public String reschedule(String appointmentId, TimeSlot newSlot) {
@@ -57,8 +56,7 @@ public class AppointmentService {
         if (hasOverlap(a.getDoctorId(), newSlot, a.getId())) return "Doctor is busy in the new slot.";
 
         a.reschedule(newSlot);
-        repo.save(a);
-        return "OK";
+        return save(a);
     }
 
     public String cancel(String appointmentId) {
@@ -97,8 +95,17 @@ public class AppointmentService {
         if (opt.isEmpty()) return "Appointment not found.";
         Appointment a = opt.get();
         if (!a.changeStatus(next)) return "Cannot move from " + a.getStatus() + " to " + next;
-        repo.save(a);
-        return "OK";
+        return save(a);
+    }
+
+    /** Saves the appointment. Returns "OK", or a clear message if the file could not be saved. */
+    private String save(Appointment a) {
+        try {
+            repo.save(a);
+            return "OK";
+        } catch (IllegalStateException ex) {
+            return "Could not save data: " + ex.getMessage();
+        }
     }
 
     private boolean isWithinWorkingHours(String doctorId, TimeSlot slot) {

@@ -4,12 +4,14 @@ import appointment.model.*;
 import appointment.model.QueueEntry.Priority;
 import appointment.model.QueueEntry.Status;
 import appointment.repository.AppointmentRepository;
+import appointment.repository.QueueRepository;
 
 import java.time.LocalTime;
 import java.util.*;
 
 public class QueueService {
     private final AppointmentRepository appointmentRepo;
+    private final QueueRepository queueRepo;
     private final List<QueueEntry> queue = new ArrayList<>();
     private Comparator<QueueEntry> strategy; // Strategy Pattern
     private int counter = 1;
@@ -18,9 +20,11 @@ public class QueueService {
             .comparing(QueueEntry::getPriority).reversed()
             .thenComparing(QueueEntry::getCheckInTime);
 
-    public QueueService(AppointmentRepository appointmentRepo) {
+    public QueueService(AppointmentRepository appointmentRepo, QueueRepository queueRepo) {
         this.appointmentRepo = appointmentRepo;
+        this.queueRepo = queueRepo;
         this.strategy = BY_PRIORITY;
+        loadSavedQueue();
     }
 
     public void setOrderingStrategy(Comparator<QueueEntry> strategy) {
@@ -35,23 +39,29 @@ public class QueueService {
         if (!a.changeStatus(AppointmentStatus.CHECKED_IN)) {
             return "Cannot check-in from status: " + a.getStatus();
         }
-        appointmentRepo.save(a);
+        try {
+            appointmentRepo.save(a);
+        } catch (IllegalStateException ex) {
+            return "Could not save data: " + ex.getMessage();
+        }
 
         String token = String.format("A-%03d", counter++);
         queue.add(new QueueEntry(token, a.getId(), a.getPatientId(), a.getDoctorId(), priority, LocalTime.now()));
+        persist();
         return "OK";
     }
 
     public Optional<QueueEntry> callNext(String doctorId) {
         List<QueueEntry> waiting = new ArrayList<>();
         for (QueueEntry e : queue) {
-            if (e.getDoctorId().equals(doctorId) && e.getStatus() == Status.WAITING) waiting.add(e);
+            if (e.getDoctorId().equals(doctorId) && e.getStatus() == Status.WAITING && isActive(e)) waiting.add(e);
         }
         if (waiting.isEmpty()) return Optional.empty();
 
         waiting.sort(strategy);
         QueueEntry next = waiting.get(0);
         next.setStatus(Status.CALLED);
+        persist();
         return Optional.of(next);
     }
 
@@ -59,11 +69,19 @@ public class QueueService {
         QueueEntry e = findByToken(token);
         if (e == null) return "Token not found.";
         if (e.getStatus() != Status.CALLED) return "Patient must be CALLED first.";
-        e.setStatus(Status.IN_CONSULTATION);
-        appointmentRepo.findById(e.getAppointmentId()).ifPresent(a -> {
+
+        Optional<Appointment> opt = appointmentRepo.findById(e.getAppointmentId());
+        if (opt.isPresent()) {
+            Appointment a = opt.get();
             a.changeStatus(AppointmentStatus.IN_PROGRESS);
-            appointmentRepo.save(a);
-        });
+            try {
+                appointmentRepo.save(a);
+            } catch (IllegalStateException ex) {
+                return "Could not save data: " + ex.getMessage();
+            }
+        }
+        e.setStatus(Status.IN_CONSULTATION);
+        persist();
         return "OK";
     }
 
@@ -72,13 +90,15 @@ public class QueueService {
         if (e == null) return "Token not found.";
         if (e.getStatus() != Status.CALLED) return "Patient must be CALLED first.";
         e.setStatus(Status.REMOVED);
+        persist();
         return "OK";
     }
 
+    /** Entries still in the queue: not removed, and their appointment is still CHECKED_IN or IN_PROGRESS. */
     public List<QueueEntry> getActiveQueue() {
         List<QueueEntry> active = new ArrayList<>();
         for (QueueEntry e : queue) {
-            if (e.getStatus() != Status.REMOVED) active.add(e);
+            if (isActive(e)) active.add(e);
         }
         active.sort(strategy);
         return active;
@@ -89,5 +109,45 @@ public class QueueService {
             if (e.getToken().equals(token)) return e;
         }
         return null;
+    }
+
+    private boolean isActive(QueueEntry e) {
+        if (e.getStatus() == Status.REMOVED) return false;
+        Optional<Appointment> a = appointmentRepo.findById(e.getAppointmentId());
+        if (a.isEmpty()) return false;
+        AppointmentStatus s = a.get().getStatus();
+        return s == AppointmentStatus.CHECKED_IN || s == AppointmentStatus.IN_PROGRESS;
+    }
+
+    /** Loads the saved queue at startup and continues the token numbers after the highest saved one. */
+    private void loadSavedQueue() {
+        try {
+            for (QueueEntry e : queueRepo.loadAll()) {
+                if (!isActive(e)) continue;
+                queue.add(e);
+                counter = Math.max(counter, tokenNumber(e.getToken()) + 1);
+            }
+        } catch (IllegalStateException ex) {
+            System.getLogger(QueueService.class.getName())
+                    .log(System.Logger.Level.ERROR, "Could not load the saved queue, starting empty", ex);
+        }
+    }
+
+    private int tokenNumber(String token) {   // "A-007" -> 7
+        return token.matches("A-\\d+") ? Integer.parseInt(token.substring(2)) : 0;
+    }
+
+    /** Saves only the entries that are still active. A failure is logged; the appointment data is saved separately. */
+    private void persist() {
+        List<QueueEntry> toSave = new ArrayList<>();
+        for (QueueEntry e : queue) {
+            if (isActive(e)) toSave.add(e);
+        }
+        try {
+            queueRepo.saveAll(toSave);
+        } catch (IllegalStateException ex) {
+            System.getLogger(QueueService.class.getName())
+                    .log(System.Logger.Level.ERROR, "Could not save the queue", ex);
+        }
     }
 }

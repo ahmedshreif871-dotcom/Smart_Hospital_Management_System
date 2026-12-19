@@ -1,4 +1,4 @@
 1,RIVO,Taps,911,20
-2,Panadol extra 350mg,Taps,50,30
+2,Panadol extra 350mg,Taps,50,396
 3,new medicine,IRGIG,200,0
 4,revo,sirap,1,30

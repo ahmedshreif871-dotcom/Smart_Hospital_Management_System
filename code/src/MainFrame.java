@@ -205,6 +205,9 @@ public class MainFrame extends JFrame {
     }
 
     public void showCard(String name) {
+        if (OVERVIEW.equals(name)) {
+            dashboardPanel.refresh();
+        }
         if (APPOINTMENTS.equals(name)) {
             appointmentPanel.reloadDoctors();
             appointmentPanel.refreshTable();
