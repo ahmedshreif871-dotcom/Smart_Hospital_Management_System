@@ -1,0 +1,5 @@
+admin|admin123|Administrator
+reception|reception123|Receptionist
+doctor|doctor123|Doctor
+pharmacist|pharmacist123|Pharmacist
+accountant|accountant123|Accountant

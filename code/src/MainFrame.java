@@ -61,6 +61,7 @@ public class MainFrame extends JFrame {
     private JButton reportsBtn;
 
     public MainFrame() throws IOException {
+       // deactivateButtons(logger_type);
         appointmentPanel = new AppointmentPanel();
         patientPanel = new PatientPanel();
         doctorsPanel = new DoctorsPanel();
@@ -275,6 +276,42 @@ public class MainFrame extends JFrame {
                 JOptionPane.YES_NO_OPTION);
         if (choice == JOptionPane.YES_OPTION) {
             dispose();
+            new LoginScr().setVisible(true);
         }
     }
+
+    public void deactivateButtons(String answer) {
+        setTitle("Smart Hospital - " + answer);
+    JButton[] all = {overviewBtn, patientsBtn, doctorsbtn, appointmentsBtn, queueBtn,
+            consultationsBtn, pharmacyBtn, dispenseBtn, billingBtn, reportsBtn};
+
+    for (JButton b : all) {
+        b.setEnabled(false);
+    }
+
+    if (answer.equals("Administrator")) {
+        for (JButton b : all) {
+            b.setEnabled(true);
+        }
+        showCard(OVERVIEW);
+    } else if (answer.equals("Receptionist")) {
+        patientsBtn.setEnabled(true);
+        appointmentsBtn.setEnabled(true);
+        queueBtn.setEnabled(true);
+        showCard(PATIENTS);
+    } else if (answer.equals("Doctor")) {
+        consultationsBtn.setEnabled(true);
+        appointmentsBtn.setEnabled(true);
+        patientsBtn.setEnabled(true);
+        showCard(CONSULTATIONS);
+    } else if (answer.equals("Pharmacist")) {
+        pharmacyBtn.setEnabled(true);
+        dispenseBtn.setEnabled(true);
+        showCard(PHARMACY);
+    } else if (answer.equals("Accountant")) {
+        billingBtn.setEnabled(true);
+        reportsBtn.setEnabled(true);
+        showCard(BILLING);
+    }
+}
 }
