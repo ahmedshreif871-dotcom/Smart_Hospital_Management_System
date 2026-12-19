@@ -36,9 +36,11 @@ public class AppointmentService {
         if (!patients.exists(patientId)) return "Patient not found.";
         if (!doctors.existsAndActive(doctorId)) return "Doctor not found or inactive.";
         if (!slot.start().isBefore(slot.end())) return "Invalid time slot.";
+        if (isPastDate(slot)) return "Cannot book an appointment in the past.";
         if (!doctors.worksOn(doctorId, slot.date().getDayOfWeek())) return "Doctor does not work on " + slot.date().getDayOfWeek() + ".";
         if (!isWithinWorkingHours(doctorId, slot)) return "Outside doctor's working hours.";
         if (hasOverlap(doctorId, slot, null)) return "Doctor is busy in this time slot.";
+        if (patientHasOverlap(patientId, slot, null)) return "Patient already has an appointment at this time.";
 
         String id = "APT-" + UUID.randomUUID().toString().substring(0, 5).toUpperCase();
         return save(new Appointment(id, patientId, doctorId, slot));
@@ -51,9 +53,11 @@ public class AppointmentService {
         Appointment a = opt.get();
         if (a.getStatus() != AppointmentStatus.BOOKED) return "Only BOOKED appointments can be rescheduled.";
         if (!newSlot.start().isBefore(newSlot.end())) return "Invalid time slot.";
+        if (isPastDate(newSlot)) return "Cannot move an appointment to a past date.";
         if (!doctors.worksOn(a.getDoctorId(), newSlot.date().getDayOfWeek())) return "Doctor does not work on " + newSlot.date().getDayOfWeek() + ".";
         if (!isWithinWorkingHours(a.getDoctorId(), newSlot)) return "Outside doctor's working hours.";
         if (hasOverlap(a.getDoctorId(), newSlot, a.getId())) return "Doctor is busy in the new slot.";
+        if (patientHasOverlap(a.getPatientId(), newSlot, a.getId())) return "Patient already has an appointment at this time.";
 
         a.reschedule(newSlot);
         return save(a);
@@ -111,6 +115,22 @@ public class AppointmentService {
     private boolean isWithinWorkingHours(String doctorId, TimeSlot slot) {
         return !slot.start().isBefore(doctors.getWorkStart(doctorId))
             && !slot.end().isAfter(doctors.getWorkEnd(doctorId));
+    }
+
+    /** Only the date is checked, so a walk-in can still be booked for a slot earlier today. */
+    private boolean isPastDate(TimeSlot slot) {
+        return slot.date().isBefore(LocalDate.now());
+    }
+
+    /** True if this patient already has another active appointment that overlaps the slot (with any doctor). */
+    private boolean patientHasOverlap(String patientId, TimeSlot slot, String ignoreId) {
+        for (Appointment existing : repo.findAll()) {
+            if (!existing.getPatientId().equals(patientId)) continue;
+            if (existing.getId().equals(ignoreId)) continue;
+            if (existing.getStatus() == AppointmentStatus.CANCELLED || existing.getStatus() == AppointmentStatus.NO_SHOW) continue;
+            if (existing.getSlot().overlaps(slot)) return true;
+        }
+        return false;
     }
 
     private boolean hasOverlap(String doctorId, TimeSlot slot, String ignoreId) {

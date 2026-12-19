@@ -6,6 +6,7 @@ import appointment.model.QueueEntry.Status;
 import appointment.repository.AppointmentRepository;
 import appointment.repository.QueueRepository;
 
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.*;
 
@@ -36,6 +37,9 @@ public class QueueService {
         if (opt.isEmpty()) return "Appointment not found.";
 
         Appointment a = opt.get();
+        if (!a.getSlot().date().equals(LocalDate.now())) {
+            return "Check-in is only allowed on the appointment date.";
+        }
         if (!a.changeStatus(AppointmentStatus.CHECKED_IN)) {
             return "Cannot check-in from status: " + a.getStatus();
         }
