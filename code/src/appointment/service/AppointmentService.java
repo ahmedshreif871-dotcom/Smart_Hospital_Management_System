@@ -33,17 +33,13 @@ public class AppointmentService {
     }
 
     public String book(String patientId, String doctorId, TimeSlot slot) {
-        if (!patients.exists(patientId)) return "Patient not found.";
-        if (!doctors.existsAndActive(doctorId)) return "Doctor not found or inactive.";
-        if (!slot.start().isBefore(slot.end())) return "Invalid time slot.";
-        if (isPastDate(slot)) return "Cannot book an appointment in the past.";
-        if (!doctors.worksOn(doctorId, slot.date().getDayOfWeek())) return "Doctor does not work on " + slot.date().getDayOfWeek() + ".";
-        if (!isWithinWorkingHours(doctorId, slot)) return "Outside doctor's working hours.";
-        if (hasOverlap(doctorId, slot, null)) return "Doctor is busy in this time slot.";
-        if (patientHasOverlap(patientId, slot, null)) return "Patient already has an appointment at this time.";
+    if (!patients.exists(patientId)) return "Patient not found.";
+    if (!doctors.existsAndActive(doctorId)) return "Doctor not found or inactive.";
+    String error = validateSlot(patientId, doctorId, slot, null);
+    if (error != null) return error;
 
-        String id = "APT-" + UUID.randomUUID().toString().substring(0, 5).toUpperCase();
-        return save(new Appointment(id, patientId, doctorId, slot));
+    String id = "APT-" + UUID.randomUUID().toString().substring(0, 5).toUpperCase();
+    return save(new Appointment(id, patientId, doctorId, slot));
     }
 
     public String reschedule(String appointmentId, TimeSlot newSlot) {
@@ -52,15 +48,21 @@ public class AppointmentService {
 
         Appointment a = opt.get();
         if (a.getStatus() != AppointmentStatus.BOOKED) return "Only BOOKED appointments can be rescheduled.";
-        if (!newSlot.start().isBefore(newSlot.end())) return "Invalid time slot.";
-        if (isPastDate(newSlot)) return "Cannot move an appointment to a past date.";
-        if (!doctors.worksOn(a.getDoctorId(), newSlot.date().getDayOfWeek())) return "Doctor does not work on " + newSlot.date().getDayOfWeek() + ".";
-        if (!isWithinWorkingHours(a.getDoctorId(), newSlot)) return "Outside doctor's working hours.";
-        if (hasOverlap(a.getDoctorId(), newSlot, a.getId())) return "Doctor is busy in the new slot.";
-        if (patientHasOverlap(a.getPatientId(), newSlot, a.getId())) return "Patient already has an appointment at this time.";
+        String error = validateSlot(a.getPatientId(), a.getDoctorId(), newSlot, a.getId());
+        if (error != null) return error;
 
         a.reschedule(newSlot);
         return save(a);
+    }
+
+    private String validateSlot(String patientId, String doctorId, TimeSlot slot, String ignoreId) {
+        if (!slot.start().isBefore(slot.end())) return "Invalid time slot.";
+        if (isPastDate(slot)) return "Cannot book or move an appointment to a past date.";
+        if (!doctors.worksOn(doctorId, slot.date().getDayOfWeek())) return "Doctor does not work on " + slot.date().getDayOfWeek() + ".";
+        if (!isWithinWorkingHours(doctorId, slot)) return "Outside doctor's working hours.";
+        if (hasOverlap(doctorId, slot, ignoreId)) return "Doctor is busy in this time slot.";
+        if (patientHasOverlap(patientId, slot, ignoreId)) return "Patient already has an appointment at this time.";
+        return null;
     }
 
     public String cancel(String appointmentId) {
@@ -77,7 +79,7 @@ public class AppointmentService {
 
     public List<TimeSlot> getAvailableSlots(String doctorId, LocalDate date, int minutes) {
         List<TimeSlot> list = new ArrayList<>();
-        if (!doctors.existsAndActive(doctorId)) return list;
+        if (!doctors.existsAndActive(doctorId) || minutes <= 0) return list;
         if (!doctors.worksOn(doctorId, date.getDayOfWeek())) return list;
 
         LocalTime cur = doctors.getWorkStart(doctorId);
