@@ -10,6 +10,7 @@ import pharmacy.files.MedicineHandle;
 import pharmacy.files.MedicineTypesHandle;
 import java.io.IOException;
 import java.util.List;
+import javax.swing.JButton;
 import javax.swing.JDialog;
 import javax.swing.JOptionPane;
 import javax.swing.SpinnerNumberModel;
@@ -22,57 +23,96 @@ import javax.swing.table.DefaultTableModel;
  */
 public class PharmacyStorage extends javax.swing.JPanel {
 
+    private JButton refreshTableBtn;
+
     /**
      * Creates new form PharmacyStorage
      */
     public PharmacyStorage() throws IOException {
         initComponents();
+        initRefreshButton();
+        initTableTooltipListener();
         fillTable();
         resetCombo();
         Newstorage.setModel(new SpinnerNumberModel(0, 0, 100000, 1));
         Newprice.setModel(new SpinnerNumberModel(1, 1, 100000, 1));
     }
-    
-    private void fillTable() {
-    DefaultTableModel model = (DefaultTableModel) table.getModel();
-    model.setRowCount(0);
 
-    try {
-        List<Medicine> ms = MedicineHandle.loadStorage();
-        for (Medicine m : ms) {
-            model.addRow(new Object[]{
-                m.getID(),
-                m.getName(),
-                m.getType(),
-                m.getPrice(),
-                m.getQuantity(),
-                m.getStorageCase()
-            });
-        }
-    } catch (IOException e) {
-        JOptionPane.showMessageDialog(this, "Could not load medicines");
+    private void initRefreshButton() {
+        refreshTableBtn = new JButton("Refresh Table");
+        refreshTableBtn.setFont(new java.awt.Font("Segoe UI Black", 1, 14));
+        refreshTableBtn.setBackground(new java.awt.Color(0, 153, 51));
+        refreshTableBtn.setForeground(new java.awt.Color(255, 255, 255));
+        refreshTableBtn.addActionListener(evt -> {
+            fillTable();
+            table.clearSelection();
+        });
+
+        // The old "online" label sat in a fixed 64px slot, which cut the button text ("R...").
+        // So the header panel is laid out again here, and the button gets as much width as its text needs.
+        javax.swing.GroupLayout header = new javax.swing.GroupLayout(jPanel3);
+        jPanel3.setLayout(header);
+        header.setHorizontalGroup(
+            header.createSequentialGroup()
+                .addGap(14, 14, 14)
+                .addComponent(jLabel2, javax.swing.GroupLayout.PREFERRED_SIZE, 155, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(jButton5)
+                .addGap(12, 12, 12)
+                .addComponent(refreshTableBtn)
+                .addContainerGap()
+        );
+        header.setVerticalGroup(
+            header.createSequentialGroup()
+                .addContainerGap()
+                .addGroup(header.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jLabel2, javax.swing.GroupLayout.DEFAULT_SIZE, 44, Short.MAX_VALUE)
+                    .addComponent(jButton5)
+                    .addComponent(refreshTableBtn))
+                .addContainerGap()
+        );
+        jPanel3.revalidate();
+        jPanel3.repaint();
     }
-    
-    table.addMouseMotionListener(new java.awt.event.MouseMotionAdapter() 
-       {
-          @Override
-          public void mouseMoved(java.awt.event.MouseEvent e) 
-          {
-            int r = table.rowAtPoint(e.getPoint());
-            int c = table.columnAtPoint(e.getPoint());
-            if (r >= 0 && c >= 0) 
-              {
-               Object v = table.getValueAt(r, c);
-               table.setToolTipText(v == null ? null : v.toString());
-              }
-          }
-       });
-     }
-    
-    private void resetCombo() throws IOException{
+
+    private void initTableTooltipListener() {
+        table.addMouseMotionListener(new java.awt.event.MouseMotionAdapter() {
+            @Override
+            public void mouseMoved(java.awt.event.MouseEvent e) {
+                int r = table.rowAtPoint(e.getPoint());
+                int c = table.columnAtPoint(e.getPoint());
+                if (r >= 0 && c >= 0) {
+                    Object v = table.getValueAt(r, c);
+                    table.setToolTipText(v == null ? null : v.toString());
+                }
+            }
+        });
+    }
+
+    private void fillTable() {
+        DefaultTableModel model = (DefaultTableModel) table.getModel();
+        model.setRowCount(0);
+
+        try {
+            List<Medicine> ms = MedicineHandle.loadStorage();
+            for (Medicine m : ms) {
+                model.addRow(new Object[]{
+                    m.getID(),
+                    m.getName(),
+                    m.getType(),
+                    m.getPrice(),
+                    m.getQuantity(),
+                    m.getStorageCase()
+                });
+            }
+        } catch (IOException e) {
+            JOptionPane.showMessageDialog(this, "Could not load medicines");
+        }
+    }
+
+    private void resetCombo() throws IOException {
         MedicineTypesHandle.fillCombo(Retype);
         MedicineTypesHandle.fillComboNoFake(typeRename);
-        
     }
 
     /**
@@ -327,178 +367,186 @@ public class PharmacyStorage extends javax.swing.JPanel {
         );
     }// </editor-fold>//GEN-END:initComponents
 
-    private void addnewtypeActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_addnewtypeActionPerformed
-        // TODO add your handling code here:
-        String newTypeName = (String)Newtype.getText().trim();
+    private void addnewtypeActionPerformed(java.awt.event.ActionEvent evt) {
+        String newTypeName = Newtype.getText().trim();
         String validation = Helper.isGoodName(newTypeName);
-        
-        if(!validation.equals("ok")){
-            JOptionPane.showMessageDialog(this,validation);
-              return;
-        }
-        
-        
-        try {
-                if(MedicineTypesHandle.isExist(newTypeName))
-                {
-                    JOptionPane.showMessageDialog(this,"this name is already exist");
-                    return;
-                }
-            
-                int ok = JOptionPane.showConfirmDialog(this,"Do you want to add new type : " + newTypeName + "\"?","Confirm",JOptionPane.YES_NO_OPTION);
-                if (ok != JOptionPane.YES_OPTION) 
-                    return;   
-                   MedicineTypesHandle.addNewType(newTypeName);
-                   resetCombo();
-            
-            } catch (IOException ex) {
-            System.getLogger(PharmacyStorage.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
-        }
-        
-        
-        
-        
-        
-        
-        
-    }//GEN-LAST:event_addnewtypeActionPerformed
 
-    private void jButton6ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton6ActionPerformed
-        String newTypeName = (String)tt.getText().trim();
+        if (!validation.equals("ok")) {
+            JOptionPane.showMessageDialog(this, validation);
+            return;
+        }
+
+        try {
+            if (MedicineTypesHandle.isExist(newTypeName)) {
+                JOptionPane.showMessageDialog(this, "this name is already exist");
+                return;
+            }
+
+            int ok = JOptionPane.showConfirmDialog(
+                    this,
+                    "Do you want to add new type : " + newTypeName + "\"?",
+                    "Confirm",
+                    JOptionPane.YES_NO_OPTION
+            );
+            if (ok != JOptionPane.YES_OPTION) {
+                return;
+            }
+            MedicineTypesHandle.addNewType(newTypeName);
+            resetCombo();
+        } catch (IOException ex) {
+            System.getLogger(PharmacyStorage.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+            JOptionPane.showMessageDialog(this, "Could not add new type");
+        }
+    }
+
+    private void jButton6ActionPerformed(java.awt.event.ActionEvent evt) {
+        String newTypeName = tt.getText().trim();
         String validation = Helper.isGoodName(newTypeName);
-        
-        if(!validation.equals("ok")){
-            JOptionPane.showMessageDialog(this,validation);
-              return;
+
+        if (!validation.equals("ok")) {
+            JOptionPane.showMessageDialog(this, validation);
+            return;
         }
-        
-        String current = typeRename.getSelectedItem().toString().trim();
+
+        Object selectedItem = typeRename.getSelectedItem();
+        if (selectedItem == null) {
+            JOptionPane.showMessageDialog(this, "Please select a type first");
+            return;
+        }
+        String current = selectedItem.toString().trim();
+
         try {
-                if(MedicineTypesHandle.isExist(newTypeName))
-                {
-                    JOptionPane.showMessageDialog(this,"this name is already exist");
-                    return;
-                }
-            
-                int ok = JOptionPane.showConfirmDialog(this,"Do you want to change name of : " + current  + " to : "+ newTypeName,"Confirm",JOptionPane.YES_NO_OPTION);
-                if (ok != JOptionPane.YES_OPTION) 
-                    return;   
-                   MedicineTypesHandle.renameType(current, newTypeName);
-                   resetCombo();
-                   fillTable();
-            
-            } catch (IOException ex) {
+            if (MedicineTypesHandle.isExist(newTypeName)) {
+                JOptionPane.showMessageDialog(this, "this name is already exist");
+                return;
+            }
+
+            int ok = JOptionPane.showConfirmDialog(
+                    this,
+                    "Do you want to change name of : " + current + " to : " + newTypeName,
+                    "Confirm",
+                    JOptionPane.YES_NO_OPTION
+            );
+            if (ok != JOptionPane.YES_OPTION) {
+                return;
+            }
+            MedicineTypesHandle.renameType(current, newTypeName);
+            resetCombo();
+            fillTable();
+        } catch (IOException ex) {
             System.getLogger(PharmacyStorage.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+            JOptionPane.showMessageDialog(this, "Could not rename type");
         }
-    }//GEN-LAST:event_jButton6ActionPerformed
+    }
 
-    private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
-        // TODO add your handling code here:
-       int row = table.getSelectedRow();
-
-        if (row == -1) {
-           JOptionPane.showMessageDialog(this, "Please select a medicine first");
-           return;
-       }
-
-        int id =  (int) table.getValueAt(row, 0);
-        String current = ((String)table.getValueAt(row, 1)).trim();
-        
-        String newMedicineName = (String)Rename.getText().trim();
-        String validation = Helper.isGoodName(newMedicineName);
-        if(!validation.equals("ok")){
-            JOptionPane.showMessageDialog(this,validation);
-              return;
-        }
-        
-         try {
-                if(MedicineHandle.isExist(newMedicineName))
-                {
-                    JOptionPane.showMessageDialog(this,"this name is already exist");
-                    return;
-                }
-            
-                int ok = JOptionPane.showConfirmDialog(this,"Do you want to change name of : " + current  + " to : "+ newMedicineName,"Confirm",JOptionPane.YES_NO_OPTION);
-                if (ok != JOptionPane.YES_OPTION) 
-                    return;   
-                   MedicineHandle.rename(id, newMedicineName);
-                   
-                   fillTable();
-            
-            } catch (IOException ex) {
-            System.getLogger(PharmacyStorage.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
-        }
-        
-        
-        
-        
-        
-    }//GEN-LAST:event_jButton1ActionPerformed
-
-    private void jButton2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton2ActionPerformed
-        // TODO add your handling code here:
+    private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {
         int row = table.getSelectedRow();
         if (row == -1) {
-           JOptionPane.showMessageDialog(this, "Please select a medicine first");
-           return;
-       }
-        int id =  (int) table.getValueAt(row, 0);
-        String currentType =(String)table.getValueAt(row, 2);
-        currentType = currentType.trim();
-        String newType = Retype.getSelectedItem().toString().trim();
+            JOptionPane.showMessageDialog(this, "Please select a medicine first");
+            return;
+        }
+
+        int id = (int) table.getValueAt(row, 0);
+        Object currentObj = table.getValueAt(row, 1);
+        String current = currentObj == null ? "" : currentObj.toString().trim();
+
+        String newMedicineName = Rename.getText().trim();
+        String validation = Helper.isGoodName(newMedicineName);
+        if (!validation.equals("ok")) {
+            JOptionPane.showMessageDialog(this, validation);
+            return;
+        }
+
+        try {
+            if (MedicineHandle.isExist(newMedicineName)) {
+                JOptionPane.showMessageDialog(this, "this name is already exist");
+                return;
+            }
+
+            int ok = JOptionPane.showConfirmDialog(
+                    this,
+                    "Do you want to change name of : " + current + " to : " + newMedicineName,
+                    "Confirm",
+                    JOptionPane.YES_NO_OPTION
+            );
+            if (ok != JOptionPane.YES_OPTION) {
+                return;
+            }
+            MedicineHandle.rename(id, newMedicineName);
+            fillTable();
+        } catch (IOException ex) {
+            System.getLogger(PharmacyStorage.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+            JOptionPane.showMessageDialog(this, "Could not rename medicine");
+        }
+    }
+
+    private void jButton2ActionPerformed(java.awt.event.ActionEvent evt) {
+        int row = table.getSelectedRow();
+        if (row == -1) {
+            JOptionPane.showMessageDialog(this, "Please select a medicine first");
+            return;
+        }
+
+        Object selectedItem = Retype.getSelectedItem();
+        if (selectedItem == null) {
+            JOptionPane.showMessageDialog(this, "Please select a type first");
+            return;
+        }
+
+        int id = (int) table.getValueAt(row, 0);
+        Object currentObj = table.getValueAt(row, 2);
+        String currentType = currentObj == null ? "" : currentObj.toString().trim();
+        String newType = selectedItem.toString().trim();
+
         if (newType.equals(currentType)) {
-           JOptionPane.showMessageDialog(this, "You have selected the same type ");
-           return;
-       }
-        
+            JOptionPane.showMessageDialog(this, "You have selected the same type ");
+            return;
+        }
+
         try {
             MedicineHandle.reType(id, newType);
-             fillTable();
+            fillTable();
         } catch (IOException ex) {
             System.getLogger(PharmacyStorage.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+            JOptionPane.showMessageDialog(this, "Could not change medicine type");
         }
-        
-        
-        
-    }//GEN-LAST:event_jButton2ActionPerformed
+    }
 
-    private void jButton3ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton3ActionPerformed
-        // TODO add your handling code here:
-        // TODO add your handling code here:
+    private void jButton3ActionPerformed(java.awt.event.ActionEvent evt) {
         int row = table.getSelectedRow();
         if (row == -1) {
-           JOptionPane.showMessageDialog(this, "Please select a medicine first");
-           return;
-       }
-        int id =  (int) table.getValueAt(row, 0);
-        int  newPrice = (int) Newprice.getValue();
+            JOptionPane.showMessageDialog(this, "Please select a medicine first");
+            return;
+        }
+        int id = (int) table.getValueAt(row, 0);
+        int newPrice = (int) Newprice.getValue();
         try {
             MedicineHandle.rePrice(id, newPrice);
-             fillTable();
+            fillTable();
         } catch (IOException ex) {
             System.getLogger(PharmacyStorage.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+            JOptionPane.showMessageDialog(this, "Could not update price");
         }
-        
-    }//GEN-LAST:event_jButton3ActionPerformed
+    }
 
-    private void jButton4ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton4ActionPerformed
-        // TODO add your handling code here:
+    private void jButton4ActionPerformed(java.awt.event.ActionEvent evt) {
         int row = table.getSelectedRow();
         if (row == -1) {
-           JOptionPane.showMessageDialog(this, "Please select a medicine first");
-           return;
-       }
-        int id =  (int) table.getValueAt(row, 0);
-        int  newQuantity = (int) Newstorage.getValue();
+            JOptionPane.showMessageDialog(this, "Please select a medicine first");
+            return;
+        }
+        int id = (int) table.getValueAt(row, 0);
+        int newQuantity = (int) Newstorage.getValue();
         try {
             MedicineHandle.reStorage(id, newQuantity);
-             fillTable();
+            fillTable();
         } catch (IOException ex) {
             System.getLogger(PharmacyStorage.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+            JOptionPane.showMessageDialog(this, "Could not update storage quantity");
         }
-    }//GEN-LAST:event_jButton4ActionPerformed
+    }
 
-    private void jButton5ActionPerformed(java.awt.event.ActionEvent evt) {                                         
+    private void jButton5ActionPerformed(java.awt.event.ActionEvent evt) {
         try {
             AddNewMedicineScr addPanel = new AddNewMedicineScr();
             JDialog dialog = new JDialog(
@@ -516,7 +564,6 @@ public class PharmacyStorage extends javax.swing.JPanel {
             JOptionPane.showMessageDialog(this, "Could not open Add New Medicine screen");
         }
     }
-
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JSpinner Newprice;
