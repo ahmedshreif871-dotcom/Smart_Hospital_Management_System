@@ -110,7 +110,7 @@ public class PrescriptionRepository {
                 max = Math.max(max, Integer.parseInt(p.getId().replace("RX-", "")));
             } catch (NumberFormatException ignored) { }
         }
-        return String.format("RX-%04d", max + 1);
+        return String.format(java.util.Locale.ROOT, "RX-%04d", max + 1);
     }
 
     private void writeAll(List<Prescription> all) {

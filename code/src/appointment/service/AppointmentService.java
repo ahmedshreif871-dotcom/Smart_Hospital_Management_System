@@ -39,7 +39,9 @@ public class AppointmentService {
     if (error != null) return error;
 
     String id = "APT-" + UUID.randomUUID().toString().substring(0, 5).toUpperCase();
-    return save(new Appointment(id, patientId, doctorId, slot));
+    String result = save(new Appointment(id, patientId, doctorId, slot));
+    if (result.equals("OK")) billing.util.ActivityLog.getInstance().add(billing.util.ActivityLog.APPOINTMENT, "Appointment " + id + " booked for patient " + patientId);
+    return result;
     }
 
     public String reschedule(String appointmentId, TimeSlot newSlot) {
@@ -66,7 +68,9 @@ public class AppointmentService {
     }
 
     public String cancel(String appointmentId) {
-        return changeStatus(appointmentId, AppointmentStatus.CANCELLED);
+        String result = changeStatus(appointmentId, AppointmentStatus.CANCELLED);
+        if (result.equals("OK")) billing.util.ActivityLog.getInstance().add(billing.util.ActivityLog.APPOINTMENT, "Appointment " + appointmentId + " cancelled");
+        return result;
     }
 
     public String markNoShow(String appointmentId) {

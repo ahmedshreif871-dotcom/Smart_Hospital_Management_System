@@ -49,9 +49,10 @@ public class QueueService {
             return "Could not save data: " + ex.getMessage();
         }
 
-        String token = String.format("A-%03d", counter++);
+        String token = String.format(java.util.Locale.ROOT, "A-%03d", counter++);
         queue.add(new QueueEntry(token, a.getId(), a.getPatientId(), a.getDoctorId(), priority, LocalTime.now()));
         persist();
+        billing.util.ActivityLog.getInstance().add(billing.util.ActivityLog.CHECKIN, "Patient " + a.getPatientId() + " checked in (token " + token + ")");
         return "OK";
     }
 

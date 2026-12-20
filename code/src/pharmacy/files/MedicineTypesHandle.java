@@ -23,7 +23,7 @@ public class MedicineTypesHandle {
    
     public static List<String>loadAllTypes() throws IOException{
         List<String > arr= new ArrayList<>();
-        try (BufferedReader r =new BufferedReader(new FileReader("data/medicinetypes.txt")))
+        try (BufferedReader r =new BufferedReader(new FileReader(hospital.DataFiles.file("medicinetypes.txt").toString())))
         {
             String t;
             while((t=r.readLine())!=null)
@@ -34,7 +34,7 @@ public class MedicineTypesHandle {
     }
       
     public static void saveAllTypes(List<String> types) throws IOException {
-        try (BufferedWriter w = new BufferedWriter(new FileWriter("data/medicinetypes.txt"))) 
+        try (BufferedWriter w = new BufferedWriter(new FileWriter(hospital.DataFiles.file("medicinetypes.txt").toString()))) 
         {
             for (String t : types) 
             {
@@ -45,7 +45,7 @@ public class MedicineTypesHandle {
     }
    
     public static void addNewType(String newType) throws IOException {
-        try (BufferedWriter w = new BufferedWriter(new FileWriter("data/medicinetypes.txt", true))) {
+        try (BufferedWriter w = new BufferedWriter(new FileWriter(hospital.DataFiles.file("medicinetypes.txt").toString(), true))) {
             w.write(newType.trim());
             w.newLine();
         }

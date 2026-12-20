@@ -47,9 +47,7 @@ public class BillingPanel extends JPanel {
     public BillingPanel() {
         this(new BillingService(
                 new billing.repository.FileInvoiceRepository(
-                        Files.exists(Paths.get("code", "data"))
-                                ? Paths.get("code", "data", "invoices.txt")
-                                : Paths.get("data", "invoices.txt")
+                        hospital.DataFiles.file("invoices.txt")
                 ),
                 billing.util.ActivityLog.getInstance()
         ));
@@ -239,7 +237,10 @@ public class BillingPanel extends JPanel {
         if (JOptionPane.showConfirmDialog(this, form, "Create New Invoice", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
         Double amount = Helpers.parseAmount(fee.getText());
         if (amount == null) { error("Enter a valid consultation fee."); return; }
-        String result = service.createInvoice(id.getText(), name.getText(), amount);
+        java.util.Optional<patients.model.Patient> patient = hospital.HospitalData.PATIENTS.find(id.getText().trim())
+                .filter(patients.model.Patient::isActive);
+        if (patient.isEmpty()) { error("Patient not found or inactive."); return; }
+        String result = service.createInvoice(patient.get().getId(), patient.get().getName(), amount);
         if (result != null) error(result); else { success("Invoice created successfully."); refresh(); }
     }
 

@@ -10,5 +10,5 @@ public class DoctorService {
  public void deactivate(String id){Doctor d=repo.findById(id).orElseThrow(()->new IllegalArgumentException("Doctor not found."));d.deactivate();repo.save(d);}
 public void activate(String id){Doctor d=repo.findById(id).orElseThrow(()->new IllegalArgumentException("Doctor not found."));d.activate();repo.save(d);}
  private void validate(String n,String p,String dep,String spec,String days,String s,String e,String dur,String fee){try{if(n.isBlank()||p.isBlank()||spec.isBlank()||days.isBlank()||!departments.getAll().contains(dep))throw new IllegalArgumentException();LocalTime a=LocalTime.parse(s),b=LocalTime.parse(e);int m=Integer.parseInt(dur);double f=Double.parseDouble(fee);if(!a.isBefore(b)||m<=0||f<0||!Double.isFinite(f))throw new IllegalArgumentException();}catch(Exception ex){throw new IllegalArgumentException("Check all doctor fields. Use HH:mm times, positive appointment duration and a valid fee.");}}
- private String nextId(){int max=0;for(Doctor d:getAll())try{max=Math.max(max,Integer.parseInt(d.getId().replace("D-","")));}catch(Exception ignored){}return String.format("D-%04d",max+1);}
+ private String nextId(){int max=0;for(Doctor d:getAll())try{max=Math.max(max,Integer.parseInt(d.getId().replace("D-","")));}catch(Exception ignored){}return String.format(java.util.Locale.ROOT, "D-%04d",max+1);}
 }

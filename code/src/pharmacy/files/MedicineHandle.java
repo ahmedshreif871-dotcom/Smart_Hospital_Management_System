@@ -25,13 +25,13 @@ public class MedicineHandle {
     
     private static void setMax(int max) throws IOException{
         
-        try (BufferedWriter w =new BufferedWriter(new FileWriter("data/medecinemax.txt")))
+        try (BufferedWriter w =new BufferedWriter(new FileWriter(hospital.DataFiles.file("medecinemax.txt").toString())))
            {w.write(Integer.toString(max));}
     }
     
     public static int getMax() throws IOException{
         String x;
-      try (BufferedReader r =new BufferedReader(new FileReader("data/medecinemax.txt")))
+      try (BufferedReader r =new BufferedReader(new FileReader(hospital.DataFiles.file("medecinemax.txt").toString())))
            { x=r.readLine();}
        
       return Integer.parseInt(x);
@@ -44,7 +44,7 @@ public class MedicineHandle {
     
     public static synchronized List<Medicine>loadStorage() throws IOException{
         List<Medicine> arr= new ArrayList<>();
-        try (BufferedReader r =new BufferedReader(new FileReader("data/pharmacystorage.txt")))
+        try (BufferedReader r =new BufferedReader(new FileReader(hospital.DataFiles.file("pharmacystorage.txt").toString())))
         {
             String mf;
             while((mf=r.readLine())!=null)
@@ -66,7 +66,7 @@ public class MedicineHandle {
     
     public static synchronized void saveStorage(List<Medicine>arr) throws IOException{
         
-        try (BufferedWriter w =new BufferedWriter(new FileWriter("data/pharmacystorage.txt")))
+        try (BufferedWriter w =new BufferedWriter(new FileWriter(hospital.DataFiles.file("pharmacystorage.txt").toString())))
            {
                for(Medicine m:arr)
                {
@@ -80,7 +80,7 @@ public class MedicineHandle {
         if(m==null)
             return false;
        
-        try (BufferedWriter w = new BufferedWriter(new FileWriter("data/pharmacystorage.txt", true))) 
+        try (BufferedWriter w = new BufferedWriter(new FileWriter(hospital.DataFiles.file("pharmacystorage.txt").toString(), true))) 
         {
          w.write(m.toStringF());
          w.newLine();

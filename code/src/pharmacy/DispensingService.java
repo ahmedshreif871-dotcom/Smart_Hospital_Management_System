@@ -88,8 +88,9 @@ public class DispensingService {
                     return "Could not save the prescription AND could not restore the stock. Check the pharmacy files.";
                 }
             }
-            return rx.getStatus() == PrescriptionStatus.DISPENSED
-                    ? "OK" : "Partially dispensed: some medicines are short or out of stock.";
+            boolean full = rx.getStatus() == PrescriptionStatus.DISPENSED;
+            billing.util.ActivityLog.getInstance().add(billing.util.ActivityLog.PHARMACY, "Prescription " + prescriptionId + (full ? " dispensed" : " partially dispensed"));
+            return full ? "OK" : "Partially dispensed: some medicines are short or out of stock.";
         }
     }
 

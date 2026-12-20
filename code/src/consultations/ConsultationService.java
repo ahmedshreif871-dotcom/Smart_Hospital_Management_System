@@ -108,7 +108,7 @@ public class ConsultationService {
                 max = Math.max(max, Integer.parseInt(c.getId().replace("C-", "")));
             } catch (NumberFormatException ignored) { }
         }
-        return String.format("C-%04d", max + 1);
+        return String.format(java.util.Locale.ROOT, "C-%04d", max + 1);
     }
 
     private boolean safe(String s) { return s == null || s.matches("[^|\\r\\n]*"); }

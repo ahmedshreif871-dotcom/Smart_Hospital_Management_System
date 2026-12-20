@@ -146,7 +146,7 @@ public class LoginScr extends javax.swing.JFrame {
     
     private static String signIn(String userName,String passWord) throws FileNotFoundException, IOException{
             String answer = "";
-        try (BufferedReader r =new BufferedReader(new FileReader("data/users.txt")))
+        try (BufferedReader r =new BufferedReader(new FileReader(hospital.DataFiles.file("users.txt").toFile())))
         {
             String mf;
           
@@ -291,6 +291,7 @@ public class LoginScr extends javax.swing.JFrame {
      * @param args the command line arguments
      */
     public static void main(String args[]) {
+        java.util.Locale.setDefault(java.util.Locale.US);   // same digits, dates and number formats on Arabic and English laptops
         // Default look and feel, same as MainFrame (Nimbus removed so colours match the program theme)
 
         /* Create and display the form */

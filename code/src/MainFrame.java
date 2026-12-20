@@ -21,6 +21,8 @@ import pharmacy.files.MedicineHandle;
 import pharmacy.gui.DispensePanel;
 import pharmacy.gui.PharmacyStorage;
 import prescriptions.PrescriptionRepository;
+import reports.ReportsPanel;
+import java.util.Set;
 
 public class MainFrame extends JFrame {
 
@@ -48,6 +50,10 @@ public class MainFrame extends JFrame {
     private final PharmacyStorage pharmacypanel;
     private final DispensePanel dispensePanel;
     private final BillingPanel billingPanel;
+    private final ReportsPanel reportsPanel;
+
+    // screens the logged-in role may open (null = not logged in yet, nothing is blocked)
+    private Set<String> allowedCards = null;
 
     private JPanel menuPanel;   // holds the sidebar buttons that the current role can see
 
@@ -88,6 +94,11 @@ public class MainFrame extends JFrame {
                     catch (IOException ex) { return new java.util.ArrayList<Medicine>(); }
                 }));
 
+        reportsPanel = new ReportsPanel(billingPanel.getService(), appointmentPanel.getAppointmentService(), () -> {
+            try { return MedicineHandle.loadStorage(); }
+            catch (IOException ex) { return new java.util.ArrayList<Medicine>(); }
+        });
+
         setTitle("Smart Hospital Management System");
         setSize(1198, 667);
         setResizable(false);
@@ -111,7 +122,7 @@ public class MainFrame extends JFrame {
         contentPanel.add(pharmacypanel, PHARMACY);
         contentPanel.add(dispensePanel, DISPENSE);
         contentPanel.add(billingPanel, BILLING);
-        contentPanel.add(buildPlaceholderPanel("Reports", "Person 5 module"), REPORTS);
+        contentPanel.add(reportsPanel, REPORTS);
 
         add(contentPanel, BorderLayout.CENTER);
 
@@ -213,6 +224,12 @@ public class MainFrame extends JFrame {
     }
 
     public void showCard(String name) {
+        // Unauthorized operation: a role cannot open a screen that is not in its list
+        if (allowedCards != null && !allowedCards.contains(name)) {
+            JOptionPane.showMessageDialog(this, "You are not authorized to open this screen.",
+                    "Access denied", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
         if (OVERVIEW.equals(name)) {
             dashboardPanel.refresh();
         }
@@ -232,6 +249,9 @@ public class MainFrame extends JFrame {
         }
         else if (BILLING.equals(name)) {
             billingPanel.refresh();
+        }
+        else if (REPORTS.equals(name)) {
+            reportsPanel.refresh();
         }
 
         highlightActiveButton(name);
@@ -290,20 +310,26 @@ public class MainFrame extends JFrame {
     public void deactivateButtons(String answer) {
         setTitle("Smart Hospital - " + answer);
 
+        allowedCards = null;   // let the first screen of the role open
         if (answer.equals("Administrator")) {
+            allowedCards = Set.of(OVERVIEW, PATIENTS, DOCTORS, APPOINTMENTS, QUEUE, CONSULTATIONS, PHARMACY, DISPENSE, BILLING, REPORTS);
             showMenuButtons(overviewBtn, patientsBtn, doctorsbtn, appointmentsBtn, queueBtn,
                     consultationsBtn, pharmacyBtn, dispenseBtn, billingBtn, reportsBtn);
             showCard(OVERVIEW);
         } else if (answer.equals("Receptionist")) {
+            allowedCards = Set.of(PATIENTS, APPOINTMENTS, QUEUE);
             showMenuButtons(patientsBtn, appointmentsBtn, queueBtn);
             showCard(PATIENTS);
         } else if (answer.equals("Doctor")) {
-            showMenuButtons(patientsBtn, appointmentsBtn, consultationsBtn);
+            allowedCards = Set.of(PATIENTS, APPOINTMENTS, QUEUE, CONSULTATIONS);
+            showMenuButtons(patientsBtn, appointmentsBtn, queueBtn, consultationsBtn);
             showCard(CONSULTATIONS);
         } else if (answer.equals("Pharmacist")) {
+            allowedCards = Set.of(PHARMACY, DISPENSE);
             showMenuButtons(pharmacyBtn, dispenseBtn);
             showCard(PHARMACY);
         } else if (answer.equals("Accountant")) {
+            allowedCards = Set.of(BILLING, REPORTS);
             showMenuButtons(billingBtn, reportsBtn);
             showCard(BILLING);
         }
