@@ -4,8 +4,8 @@ public class Main {
 
     public static void main(String[] args) throws IOException {
 
-        new MainFrame();
+      //  new MainFrame();
 
-      //  new LoginScr().setVisible(true); ;
+        new LoginScr().setVisible(true); ;
     }
 }

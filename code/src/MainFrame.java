@@ -49,6 +49,8 @@ public class MainFrame extends JFrame {
     private final DispensePanel dispensePanel;
     private final BillingPanel billingPanel;
 
+    private JPanel menuPanel;   // holds the sidebar buttons that the current role can see
+
     private JButton overviewBtn;
     private JButton patientsBtn;
     private JButton appointmentsBtn;
@@ -140,8 +142,9 @@ public class MainFrame extends JFrame {
         headerPanel.add(titleLabel);
         sidebar.add(headerPanel, BorderLayout.NORTH);
 
-        JPanel menu = new JPanel(new GridLayout(0, 1, 0, 6));
-        menu.setOpaque(false);
+        menuPanel = new JPanel(new GridLayout(0, 1, 0, 6));
+        menuPanel.setOpaque(false);
+        JPanel menu = menuPanel;
 
         overviewBtn = createMenuButton("Overview");
         patientsBtn = createMenuButton("Patients");
@@ -176,7 +179,10 @@ public class MainFrame extends JFrame {
         menu.add(billingBtn);
         menu.add(reportsBtn);
 
-        sidebar.add(menu, BorderLayout.CENTER);
+        JPanel menuWrapper = new JPanel(new BorderLayout());
+        menuWrapper.setOpaque(false);
+        menuWrapper.add(menu, BorderLayout.NORTH);   // buttons keep their size and start from the top
+        sidebar.add(menuWrapper, BorderLayout.CENTER);
 
         JButton logoutBtn = new JButton("Log out");
         logoutBtn.setFont(new Font("Segoe UI", Font.BOLD, 13));
@@ -202,6 +208,7 @@ public class MainFrame extends JFrame {
         btn.setFocusPainted(false);
         btn.setBorderPainted(false);
         btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btn.setPreferredSize(new Dimension(0, 38));
         return btn;
     }
 
@@ -282,36 +289,33 @@ public class MainFrame extends JFrame {
 
     public void deactivateButtons(String answer) {
         setTitle("Smart Hospital - " + answer);
-    JButton[] all = {overviewBtn, patientsBtn, doctorsbtn, appointmentsBtn, queueBtn,
-            consultationsBtn, pharmacyBtn, dispenseBtn, billingBtn, reportsBtn};
 
-    for (JButton b : all) {
-        b.setEnabled(false);
-    }
-
-    if (answer.equals("Administrator")) {
-        for (JButton b : all) {
-            b.setEnabled(true);
+        if (answer.equals("Administrator")) {
+            showMenuButtons(overviewBtn, patientsBtn, doctorsbtn, appointmentsBtn, queueBtn,
+                    consultationsBtn, pharmacyBtn, dispenseBtn, billingBtn, reportsBtn);
+            showCard(OVERVIEW);
+        } else if (answer.equals("Receptionist")) {
+            showMenuButtons(patientsBtn, appointmentsBtn, queueBtn);
+            showCard(PATIENTS);
+        } else if (answer.equals("Doctor")) {
+            showMenuButtons(patientsBtn, appointmentsBtn, consultationsBtn);
+            showCard(CONSULTATIONS);
+        } else if (answer.equals("Pharmacist")) {
+            showMenuButtons(pharmacyBtn, dispenseBtn);
+            showCard(PHARMACY);
+        } else if (answer.equals("Accountant")) {
+            showMenuButtons(billingBtn, reportsBtn);
+            showCard(BILLING);
         }
-        showCard(OVERVIEW);
-    } else if (answer.equals("Receptionist")) {
-        patientsBtn.setEnabled(true);
-        appointmentsBtn.setEnabled(true);
-        queueBtn.setEnabled(true);
-        showCard(PATIENTS);
-    } else if (answer.equals("Doctor")) {
-        consultationsBtn.setEnabled(true);
-        appointmentsBtn.setEnabled(true);
-        patientsBtn.setEnabled(true);
-        showCard(CONSULTATIONS);
-    } else if (answer.equals("Pharmacist")) {
-        pharmacyBtn.setEnabled(true);
-        dispenseBtn.setEnabled(true);
-        showCard(PHARMACY);
-    } else if (answer.equals("Accountant")) {
-        billingBtn.setEnabled(true);
-        reportsBtn.setEnabled(true);
-        showCard(BILLING);
     }
-}
+
+    /** Shows only these buttons, from the top, in the order given. */
+    private void showMenuButtons(JButton... buttons) {
+        menuPanel.removeAll();
+        for (JButton b : buttons) {
+            menuPanel.add(b);
+        }
+        menuPanel.revalidate();
+        menuPanel.repaint();
+    }
 }
