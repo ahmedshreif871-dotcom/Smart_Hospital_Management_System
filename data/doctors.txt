@@ -1,1 +1,2 @@
 D-0001|Dr.Mohamed|01134534567|Dermatology|gbgb|Saturday,Monday|09:00|15:00|30|300.0|true
+D-0002|Dr.Ashraf|01037564832|Neurology|ddsdds|Saturday,Monday|09:00|15:00|30|300.0|true

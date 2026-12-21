@@ -4,7 +4,21 @@ public class DoctorService {
  private final DoctorRepository repo;private final DepartmentRepository departments;
  public DoctorService(DoctorRepository r,DepartmentRepository d){repo=r;departments=d;}
  public List<Doctor> getAll(){return repo.findAll();}public List<String> getDepartments(){return departments.getAll();}public void addDepartment(String n){departments.add(n);}public Optional<Doctor> find(String id){return repo.findById(id);}
- public List<Doctor> search(String field,String value){String q=value.toLowerCase();List<Doctor> out=new ArrayList<>();for(Doctor d:getAll()){String v=field.equals("Doctor ID")?d.getId():field.equals("Name")?d.getName():d.getPhone();if(v.toLowerCase().contains(q))out.add(d);}return out;}
+ public List<Doctor> search(String field,String value){
+  String key=field==null?"":field.trim().toLowerCase(Locale.ROOT);
+  String query=value==null?"":value.trim().toLowerCase(Locale.ROOT);
+  List<Doctor> out=new ArrayList<>();
+  for(Doctor d:getAll()){
+   String candidate=switch(key){
+    case "doctor id","id" -> d.getId();
+    case "doctor name","name" -> d.getName();
+    case "phone" -> d.getPhone();
+    default -> throw new IllegalArgumentException("Unsupported doctor search field: "+field);
+   };
+   if(candidate!=null&&candidate.toLowerCase(Locale.ROOT).contains(query))out.add(d);
+  }
+  return out;
+ }
  public Doctor add(String n,String p,String dep,String spec,String days,String start,String end,String duration,String fee){validate(n,p,dep,spec,days,start,end,duration,fee);Doctor d=new Doctor(nextId(),n.trim(),p.trim(),dep,spec,days,LocalTime.parse(start),LocalTime.parse(end),Integer.parseInt(duration),Double.parseDouble(fee),true);repo.save(d);return d;}
  public void edit(String id,String n,String p,String dep,String spec,String days,String start,String end,String duration,String fee){Doctor d=repo.findById(id).orElseThrow(()->new IllegalArgumentException("Doctor not found."));validate(n,p,dep,spec,days,start,end,duration,fee);d.update(n.trim(),p.trim(),dep,spec,days,LocalTime.parse(start),LocalTime.parse(end),Integer.parseInt(duration),Double.parseDouble(fee));repo.save(d);}
  public void deactivate(String id){Doctor d=repo.findById(id).orElseThrow(()->new IllegalArgumentException("Doctor not found."));d.deactivate();repo.save(d);}
