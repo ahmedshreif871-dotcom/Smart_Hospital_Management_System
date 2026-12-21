@@ -23,6 +23,8 @@ public class Appointment {
         this.state = AppointmentStates.forStatus(status);
     }
 
+    //state behavioral
+    //state of date determine if transitionTo is acceptable or not
     public boolean changeStatus(AppointmentStatus next) {
         AppointmentState nextState = state.transitionTo(next);
         if (nextState == null) {

@@ -3,7 +3,9 @@ package appointment.service;
 import appointment.model.QueueEntry;
 import java.util.Comparator;
 
-/** Queue ordering options selectable by staff from the patient-queue screen. */
+// strategy behavioral 
+// from patient queue you choose pariority then QueueService use the choice to determine who is call next
+
 public enum QueueOrderingStrategy implements Comparator<QueueEntry> {
     PRIORITY_FIRST("Priority first", Comparator
             .comparing(QueueEntry::getPriority).reversed()

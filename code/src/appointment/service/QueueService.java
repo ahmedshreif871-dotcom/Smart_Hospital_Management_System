@@ -11,6 +11,8 @@ import java.time.LocalTime;
 import java.util.*;
 import java.util.concurrent.CopyOnWriteArrayList;
 
+
+// open/close principle
 public class QueueService {
     @FunctionalInterface
     public interface QueueListener {

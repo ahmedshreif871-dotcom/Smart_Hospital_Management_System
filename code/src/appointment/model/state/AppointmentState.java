@@ -2,11 +2,11 @@ package appointment.model.state;
 
 import appointment.model.AppointmentStatus;
 
-/** State-specific behavior for an appointment lifecycle state. */
+// state pattern
 public interface AppointmentState {
     AppointmentStatus status();
 
-    /** Returns the next state when the transition is valid, otherwise null. */
+    // Returns the next state when the transition is valid, otherwise null
     AppointmentState transitionTo(AppointmentStatus next);
 
     default boolean canReschedule() {
