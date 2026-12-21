@@ -9,17 +9,22 @@ import appointment.repository.QueueRepository;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.*;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 public class QueueService {
+    @FunctionalInterface
+    public interface QueueListener {
+        void queueChanged();
+    }
+
     private final AppointmentRepository appointmentRepo;
     private final QueueRepository queueRepo;
     private final List<QueueEntry> queue = new ArrayList<>();
+    private final List<QueueListener> listeners = new CopyOnWriteArrayList<>();
     private Comparator<QueueEntry> strategy; // Strategy Pattern
     private int counter = 1;
 
-    public static final Comparator<QueueEntry> BY_PRIORITY = Comparator
-            .comparing(QueueEntry::getPriority).reversed()
-            .thenComparing(QueueEntry::getCheckInTime);
+    public static final Comparator<QueueEntry> BY_PRIORITY = QueueOrderingStrategy.PRIORITY_FIRST;
 
     public QueueService(AppointmentRepository appointmentRepo, QueueRepository queueRepo) {
         this.appointmentRepo = appointmentRepo;
@@ -29,7 +34,15 @@ public class QueueService {
     }
 
     public void setOrderingStrategy(Comparator<QueueEntry> strategy) {
-        this.strategy = strategy;
+        this.strategy = Objects.requireNonNull(strategy, "strategy");
+        fireQueueChanged();
+    }
+
+    public void addListener(QueueListener listener) { listeners.add(Objects.requireNonNull(listener)); }
+    public void removeListener(QueueListener listener) { listeners.remove(listener); }
+
+    private void fireQueueChanged() {
+        for (QueueListener listener : listeners) listener.queueChanged();
     }
 
     public String checkIn(String appointmentId, Priority priority) {
@@ -154,5 +167,6 @@ public class QueueService {
             System.getLogger(QueueService.class.getName())
                     .log(System.Logger.Level.ERROR, "Could not save the queue", ex);
         }
+        fireQueueChanged();
     }
 }

@@ -1,11 +1,14 @@
 package appointment.model;
 
+import appointment.model.state.AppointmentState;
+import appointment.model.state.AppointmentStates;
+
 public class Appointment {
     private final String id;
     private final String patientId;
     private final String doctorId;
     private TimeSlot slot;
-    private AppointmentStatus status;
+    private AppointmentState state;
 
     public Appointment(String id, String patientId, String doctorId, TimeSlot slot) {
         this(id, patientId, doctorId, slot, AppointmentStatus.BOOKED);
@@ -17,19 +20,20 @@ public class Appointment {
         this.patientId = patientId;
         this.doctorId = doctorId;
         this.slot = slot;
-        this.status = status;
+        this.state = AppointmentStates.forStatus(status);
     }
 
     public boolean changeStatus(AppointmentStatus next) {
-        if (!status.canMoveTo(next)) {
+        AppointmentState nextState = state.transitionTo(next);
+        if (nextState == null) {
             return false;
         }
-        this.status = next;
+        this.state = nextState;
         return true;
     }
 
     public boolean reschedule(TimeSlot newSlot) {
-        if (status != AppointmentStatus.BOOKED) {
+        if (!state.canReschedule()) {
             return false;
         }
         this.slot = newSlot;
@@ -40,5 +44,5 @@ public class Appointment {
     public String getPatientId() { return patientId; }
     public String getDoctorId() { return doctorId; }
     public TimeSlot getSlot() { return slot; }
-    public AppointmentStatus getStatus() { return status; }
+    public AppointmentStatus getStatus() { return state.status(); }
 }

@@ -14,6 +14,8 @@ import java.io.IOException;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.LineBorder;
+import users.HospitalUser;
+import users.UserFactory;
 
 /**
  *
@@ -274,8 +276,9 @@ public class LoginScr extends javax.swing.JFrame {
     if (answer.equals("")) {
         msg.setText("Wrong username or password");
     } else {
+        HospitalUser authenticatedUser = UserFactory.create(user, answer);
         MainFrame m = new MainFrame();
-        m.deactivateButtons(answer);
+        m.deactivateButtons(authenticatedUser);
         dispose();
     }
 } catch (Exception e) {

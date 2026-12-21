@@ -23,6 +23,7 @@ import pharmacy.gui.PharmacyStorage;
 import prescriptions.PrescriptionRepository;
 import reports.ReportsPanel;
 import java.util.Set;
+import users.HospitalUser;
 
 public class MainFrame extends JFrame {
 
@@ -307,7 +308,8 @@ public class MainFrame extends JFrame {
         }
     }
 
-    public void deactivateButtons(String answer) {
+    public void deactivateButtons(HospitalUser user) {
+        String answer = user.role();
         setTitle("Smart Hospital - " + answer);
 
         allowedCards = null;   // let the first screen of the role open

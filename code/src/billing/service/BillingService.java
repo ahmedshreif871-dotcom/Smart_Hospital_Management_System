@@ -4,7 +4,7 @@ import billing.model.Invoice;
 import billing.model.Invoice.InvoiceStatus;
 import billing.model.InvoiceItem;
 import billing.model.Payment;
-import billing.repository.FileInvoiceRepository.StorageException;
+import billing.exceptions.StorageException;
 import billing.repository.InvoiceRepository;
 import billing.util.ActivityLog;
 import billing.util.Helpers;

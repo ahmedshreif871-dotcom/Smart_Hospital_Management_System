@@ -1,5 +1,6 @@
 package billing.repository;
 
+import billing.exceptions.StorageException;
 import billing.model.Invoice;
 import billing.model.InvoiceItem;
 import billing.model.Payment;
@@ -14,12 +15,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class FileInvoiceRepository implements InvoiceRepository {
-    public static class StorageException extends RuntimeException {
-        public StorageException(String message, Throwable cause) {
-            super(message, cause);
-        }
-    }
-
     private final Path file;
 
     public FileInvoiceRepository(Path file) {

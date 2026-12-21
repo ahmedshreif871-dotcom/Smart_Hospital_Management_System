@@ -7,6 +7,7 @@ package appointment.gui;
 import appointment.model.QueueEntry;
 import appointment.model.QueueEntry.Status;
 import appointment.service.QueueService;
+import appointment.service.QueueOrderingStrategy;
 import java.time.Duration;
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -52,12 +53,94 @@ public class QueuePanel extends javax.swing.JPanel {
 
     private void setupPanelLogic() {
         doctors_comboBox.addActionListener(e -> { if (!reloadingDoctors) refresh(); });
+        ordering_comboBox.setSelectedItem(QueueOrderingStrategy.PRIORITY_FIRST);
+        ordering_comboBox.setToolTipText("Choose how waiting patients are ordered");
+        ordering_comboBox.addActionListener(e -> {
+            Object selected = ordering_comboBox.getSelectedItem();
+            if (selected instanceof QueueOrderingStrategy strategy) {
+                queueService.setOrderingStrategy(strategy);
+            }
+        });
+        queueService.addListener(() -> javax.swing.SwingUtilities.invokeLater(this::refresh));
+        configureResponsiveLayout();
         reloadDoctors();
 
         queuetable.setDefaultEditor(Object.class, null);   // read-only table
         queuetable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         setupButtons();
         refresh();
+    }
+
+    /** Replaces the generated fixed-gap layout with one that fits the available window width. */
+    private void configureResponsiveLayout() {
+        java.awt.Color pageBackground = new java.awt.Color(238, 239, 241);
+        setBackground(pageBackground);
+        setLayout(new java.awt.BorderLayout(0, 14));
+        removeAll();
+
+        javax.swing.JPanel statistics = new javax.swing.JPanel(new java.awt.GridLayout(1, 4, 20, 0));
+        statistics.setOpaque(false);
+        statistics.add(jPanel2);
+        statistics.add(jPanel3);
+        statistics.add(jPanel5);
+        statistics.add(jPanel4);
+        statistics.setPreferredSize(new java.awt.Dimension(0, 116));
+        styleStatisticCard(jPanel2, jLabel3, waiting_no);
+        styleStatisticCard(jPanel3, jLabel4, called_no);
+        styleStatisticCard(jPanel5, jLabel5, consultation_no);
+        styleStatisticCard(jPanel4, jLabel6, avg_wait_no);
+
+        javax.swing.JPanel content = new javax.swing.JPanel(new java.awt.BorderLayout(0, 14));
+        content.setOpaque(false);
+        content.add(statistics, java.awt.BorderLayout.NORTH);
+
+        jPanel6.removeAll();
+        jPanel6.setLayout(new java.awt.BorderLayout(0, 10));
+        jPanel6.setBorder(javax.swing.BorderFactory.createEmptyBorder(12, 16, 12, 16));
+
+        javax.swing.JPanel controls = new javax.swing.JPanel();
+        controls.setOpaque(false);
+        controls.setLayout(new javax.swing.BoxLayout(controls, javax.swing.BoxLayout.Y_AXIS));
+
+        javax.swing.JPanel orderingRow = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 8, 2));
+        orderingRow.setOpaque(false);
+        orderingRow.add(orderingLabel);
+        orderingRow.add(ordering_comboBox);
+
+        javax.swing.JPanel actionRow = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 8, 2));
+        actionRow.setOpaque(false);
+        actionRow.add(doctors_comboBox);
+        actionRow.add(call_next_btn);
+        actionRow.add(start_btn);
+        actionRow.add(NoResponse_btn);
+        controls.add(orderingRow);
+        controls.add(actionRow);
+
+        javax.swing.JPanel toolbar = new javax.swing.JPanel(new java.awt.BorderLayout(12, 0));
+        toolbar.setOpaque(false);
+        toolbar.add(jLabel11, java.awt.BorderLayout.WEST);
+        toolbar.add(controls, java.awt.BorderLayout.CENTER);
+
+        jPanel6.add(toolbar, java.awt.BorderLayout.NORTH);
+        jPanel6.add(jScrollPane1, java.awt.BorderLayout.CENTER);
+        content.add(jPanel6, java.awt.BorderLayout.CENTER);
+
+        add(jPanel1, java.awt.BorderLayout.NORTH);
+        add(content, java.awt.BorderLayout.CENTER);
+    }
+
+    private void styleStatisticCard(javax.swing.JPanel card, javax.swing.JLabel title, javax.swing.JLabel value) {
+        card.removeAll();
+        card.setOpaque(true);
+        card.setBackground(java.awt.Color.WHITE);
+        card.setLayout(new javax.swing.BoxLayout(card, javax.swing.BoxLayout.Y_AXIS));
+        title.setAlignmentX(java.awt.Component.CENTER_ALIGNMENT);
+        value.setAlignmentX(java.awt.Component.CENTER_ALIGNMENT);
+        card.add(javax.swing.Box.createVerticalGlue());
+        card.add(title);
+        card.add(javax.swing.Box.createVerticalStrut(18));
+        card.add(value);
+        card.add(javax.swing.Box.createVerticalGlue());
     }
 
     /** Colors the buttons like the rest of the program and shows the row buttons only when a row is selected. */
@@ -109,6 +192,8 @@ public class QueuePanel extends javax.swing.JPanel {
         consultation_no = new javax.swing.JLabel();
         jPanel6 = new javax.swing.JPanel();
         jLabel11 = new javax.swing.JLabel();
+        orderingLabel = new javax.swing.JLabel("Order by");
+        ordering_comboBox = new javax.swing.JComboBox<>(QueueOrderingStrategy.values());
         call_next_btn = new javax.swing.JButton();
         jScrollPane1 = new javax.swing.JScrollPane();
         queuetable = new javax.swing.JTable();
@@ -329,6 +414,10 @@ public class QueuePanel extends javax.swing.JPanel {
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                         .addComponent(NoResponse_btn)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                        .addComponent(orderingLabel)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(ordering_comboBox, javax.swing.GroupLayout.PREFERRED_SIZE, 145, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                         .addComponent(doctors_comboBox, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addComponent(call_next_btn)
@@ -343,7 +432,9 @@ public class QueuePanel extends javax.swing.JPanel {
                     .addComponent(call_next_btn)
                     .addComponent(doctors_comboBox)
                     .addComponent(start_btn)
-                    .addComponent(NoResponse_btn))
+                    .addComponent(NoResponse_btn)
+                    .addComponent(orderingLabel)
+                    .addComponent(ordering_comboBox))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                 .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 320, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(9, 9, 9))
@@ -526,6 +617,8 @@ public class QueuePanel extends javax.swing.JPanel {
     private javax.swing.JLabel called_no;
     private javax.swing.JLabel consultation_no;
     private javax.swing.JComboBox<String> doctors_comboBox;
+    private javax.swing.JComboBox<QueueOrderingStrategy> ordering_comboBox;
+    private javax.swing.JLabel orderingLabel;
     private javax.swing.JLabel jLabel1;
     private javax.swing.JLabel jLabel11;
     private javax.swing.JLabel jLabel2;
